@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src data:; connect-src https://api.github.com; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Experience</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect x='1' y='2' width='9' height='3' rx='1.5' fill='%231c6548'/><rect x='5' y='6.5' width='10' height='3' rx='1.5' fill='%231c6548'/><rect x='3' y='11' width='6' height='3' rx='1.5' fill='%23ffd83d'/></svg>">
+<link rel="stylesheet" href="app/shared.css">
+<style>
+/* Timeline */
+.time { background: var(--mist); overflow-x: auto; }
+.time-in { position: relative; width: calc(100% - 56px); max-width: 1124px; min-width: 820px; margin: 0 auto; }
+.year { position: absolute; top: 0; bottom: 0; border-left: 1px solid var(--line); padding: 10px 0 0 6px; font-size: 13px; color: var(--soft); }
+.span { position: absolute; height: 22px; padding: 0; border: 0; background: none; cursor: pointer; text-align: left; }
+.span i { position: absolute; top: 0; height: 22px; border-radius: 11px; background: var(--green); }
+.span b { position: absolute; top: 0; line-height: 22px; font-size: 12px; font-weight: 400; white-space: nowrap; }
+.span b.in { color: #fff; }
+.span:hover i, .span:focus-visible i { background: var(--marker); box-shadow: inset 0 0 0 1px var(--green); }
+.span:hover b.in, .span:focus-visible b.in { color: var(--ink); }
+.span.dim i { background: #c3d6cb; }
+.span.dim b { color: var(--soft); }
+
+article { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 4px 28px; padding: 24px 0; border-top: 1px solid var(--line); }
+article:target h3 { background: linear-gradient(transparent 55%, var(--marker) 55%); display: inline; }
+.when { font-size: 14px; color: var(--soft); line-height: 1.5; padding-top: 2px; }
+.when strong { display: block; color: var(--ink); font-weight: 400; }
+.summary { max-width: 70ch; margin-top: 8px; }
+.bullets { max-width: 70ch; margin: 10px 0 0; padding-left: 18px; }
+.bullets li { margin-top: 6px; }
+.bullets li::marker { color: var(--green); }
+
+@media (max-width: 800px) {
+  article { grid-template-columns: minmax(0, 1fr); }
+  .when strong { display: inline; margin-right: 10px; }
+}
+</style>
+</head>
+<body>
+<header class="bar" hidden>
+  <div class="bar-in">
+    <h1></h1>
+    <a class="btn" id="other" href="./" hidden>Job tracker</a>
+    <input type="search" id="q" placeholder="Search jobs, projects and skills" aria-label="Search jobs, projects and skills">
+    <span class="status" role="status"></span>
+    <button class="btn" id="undo" disabled>Undo</button>
+  </div>
+</header>
+<div class="banner" hidden><div class="wrap"></div></div>
+<div class="time" hidden><div class="time-in"></div></div>
+<div class="wrap cols" hidden><nav aria-label="Sections"></nav><main></main></div>
+<div class="open" hidden></div>
+<div class="toast" role="status" hidden></div>
+
+<script src="app/shared.js"></script>
+<script>
+'use strict';
+/* ---------- What each section contains. Add a field here and it shows up in the edit form. ---------- */
+const FOCUS = ['Software', 'Design', 'Data', 'Leadership', 'Teaching', 'Office and service'];
+const focusField  = { key: 'focus', label: 'Good for roles in', type: 'focus' };
+const skillsField = { key: 'skills', label: 'Skills and tools used', type: 'lines', hint: 'One per line' };
+const bulletField = { key: 'bullets', label: 'Bullet points', type: 'bullets' };
+
+const SECTIONS = [
+  { key: 'experience', name: 'Work experience', one: 'job', list: true, fields: [
+    { key: 'title', label: 'Job title', required: true },
+    { key: 'organization', label: 'Employer', required: true },
+    { key: 'start', label: 'Started', type: 'month', required: true },
+    { key: 'end', label: 'Ended', type: 'month', orNow: 'I still work here' },
+    { key: 'location', label: 'Location', wide: true },
+    bulletField, focusField, skillsField ] },
+  { key: 'projects', name: 'Projects', one: 'project', list: true, fields: [
+    { key: 'title', label: 'Project name', required: true },
+    { key: 'date', label: 'Date', type: 'month' },
+    { key: 'organization', label: 'Client or company', wide: true },
+    { key: 'summary', label: 'Short description', type: 'text' },
+    bulletField, focusField, skillsField ] },
+  { key: 'education', name: 'Education', one: 'school', list: true, fields: [
+    { key: 'school', label: 'School', required: true },
+    { key: 'division', label: 'College or division' },
+    { key: 'degree', label: 'Degree' },
+    { key: 'graduation', label: 'Graduation' },
+    { key: 'location', label: 'Location', wide: true },
+    { key: 'courses', label: 'Courses', type: 'lines', hint: 'One per line' } ] },
+  { key: 'skills', name: 'Skills', fields: [
+    { key: 'technical', label: 'Technical skills', type: 'lines', hint: 'One per line' },
+    { key: 'personal', label: 'Personal skills', type: 'lines', hint: 'One per line' } ] },
+  { key: 'personal', name: 'Contact and interests', fields: [
+    { key: 'name', label: 'Name', required: true },
+    { key: 'phone', label: 'Phone' },
+    { key: 'email', label: 'Email' },
+    { key: 'linkedin', label: 'LinkedIn' },
+    { key: 'locations', label: 'Locations', type: 'lines', hint: 'One per line' },
+    { key: 'interests', label: 'Interests', type: 'lines', hint: 'One per line' } ] },
+];
+const isList = f => ['lines', 'bullets', 'focus'].includes(f.type);
+
+/* ---------- Helpers ---------- */
+const dates = e => e.start ? `${month(e.start)} to ${e.end ? month(e.end) : 'now'}` : month(e.date);
+const years = s => +s.slice(0, 4) + (+s.slice(5, 7) - 1) / 12;
+
+let focus = null;   // the role filter
+
+/* ---------- Where the file lives ---------- */
+// Opened by double-clicking experience.html: the browser asks for permission to use the file.
+const fileStore = handle => ({
+  file: handle.name,
+  stamp: 0,
+  async load() { const f = await handle.getFile(); this.stamp = f.lastModified; return f.text(); },
+  async save(text, force) {
+    if (!force && await this.changed()) throw new Conflict();
+    const w = await handle.createWritable(); await w.write(text); await w.close();
+    this.stamp = (await handle.getFile()).lastModified;
+  },
+  async changed() { return (await handle.getFile()).lastModified !== this.stamp; },
+});
+
+function remembered(value) {   // the last file picked, kept between visits
+  return new Promise(done => {
+    const r = indexedDB.open('experience', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('kv');
+    r.onerror = () => done(null);
+    r.onsuccess = () => {
+      const s = r.result.transaction('kv', value ? 'readwrite' : 'readonly').objectStore('kv');
+      const t = value ? s.put(value, 'file') : s.get('file');
+      t.onsuccess = () => done(t.result); t.onerror = () => done(null);
+    };
+  });
+}
+
+/* ---------- Loading and saving ---------- */
+async function start() {
+  if (location.protocol.startsWith('http')) {
+    if (onWeb && !webKey.get()) return connect();
+    store = onWeb ? githubStore('experience.json') : serverStore('/experience.json', 'node app\\server.js');
+    $('#other').hidden = false;
+    return load();
+  }
+  const handle = window.showOpenFilePicker && await remembered();
+  if (handle && await handle.queryPermission({ mode: 'readwrite' }) === 'granted') { store = fileStore(handle); return load(); }
+  openScreen(handle);
+}
+
+function openScreen(handle, problem) {
+  const pick = async old => {
+    try {
+      if (old && await old.requestPermission({ mode: 'readwrite' }) !== 'granted') return;
+      const file = old || (await showOpenFilePicker({ types: [{ accept: { 'application/json': ['.json'] } }] }))[0];
+      if (!old && await file.requestPermission({ mode: 'readwrite' }) !== 'granted') return;
+      await remembered(file);
+      store = fileStore(file);
+      await load();
+    } catch (e) { if (e.name !== 'AbortError') openScreen(null, e.message); }
+  };
+  const box = $('.open');
+  box.hidden = false;
+  box.replaceChildren(h('div', {}, h('h2', {}, 'Open your experience file'),
+    problem && h('p', { class: 'err' }, problem),
+    window.showOpenFilePicker
+      ? h('p', {}, 'Choose experience.json from the same folder as this page. Your edits save back to that file.')
+      : h('p', {}, 'This browser can’t edit files directly. Run “Open Experience.bat” from the same folder instead.'),
+    window.showOpenFilePicker && h('div', { class: 'actions' },
+      handle && h('button', { class: 'btn primary', onclick: () => pick(handle) }, 'Reopen ' + handle.name),
+      h('button', { class: handle ? 'btn' : 'btn primary', onclick: () => pick() }, 'Choose a file'))));
+}
+
+function webProblem(text) {
+  $('.open').hidden = false;
+  $('.open').replaceChildren(h('h2', {}, 'Couldn’t open your experience'), h('p', {}, text + '.'), h('button', { class: 'btn primary', onclick: () => load() }, 'Try again'));
+}
+
+async function load(text) {
+  try {
+    const d = JSON.parse(text ?? await store.load());
+    for (const s of SECTIONS) d[s.key] ??= s.list ? [] : {};
+    data = d;
+  } catch (e) {
+    if (e instanceof BadKey) return connect(e.message);
+    if (onWeb) return webProblem(e.message);
+    return openScreen(null, `Couldn’t read experience.json: ${e.message}`);
+  }
+  $('.open').hidden = true;
+  for (const s of ['.bar', '.time', '.cols']) $(s).hidden = false;
+  banner(); render();
+}
+
+function sortAll() {
+  data.experience.sort((a, b) => (b.end || '9999').localeCompare(a.end || '9999') || (b.start || '').localeCompare(a.start || ''));
+  data.projects.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+}
+
+/* ---------- Rendering ---------- */
+const inFocus = e => !focus || (e.focus || []).includes(focus);
+
+function render() {
+  $('.bar h1').textContent = data.personal.name || 'Experience';
+  document.title = `${data.personal.name || 'My'} experience`;
+  $('#undo').disabled = !undo.length;
+  timeline();
+
+  const main = [], links = [];
+  for (const s of SECTIONS) {
+    const items = s.list ? data[s.key] : [data[s.key]];
+    const hasFocus = s.fields.includes(focusField);
+    const shown = items.filter(e => drafts.has(keyOf(s, e)) || (hit(e) && (hasFocus ? inFocus(e) : !focus)));
+    const fresh = s.list && drafts.has(s.key + '/new');
+    links.push(h('a', { href: '#' + s.key }, s.name, s.list && h('span', {}, q || focus ? `${shown.length} of ${items.length}` : items.length)));
+    if (!shown.length && !fresh && (q || focus)) continue;
+    main.push(h('section', { id: s.key },
+      h('div', { class: 'sec-head' }, h('h2', {}, s.name),
+        s.list && !fresh && h('button', { class: 'btn', onclick: () => edit(s) }, 'Add ' + s.one)),
+      fresh && editor(s, s.key + '/new'),
+      shown.map(e => drafts.has(keyOf(s, e)) ? editor(s, keyOf(s, e)) : view(s, e)),
+      !items.length && !fresh && h('p', { class: 'none' }, `Nothing here yet. Add your first ${s.one}.`)));
+  }
+  if (!main.length) main.push(h('p', { class: 'none' }, 'Nothing matches. ',
+    h('button', { class: 'btn', onclick: () => { focus = null; search(''); } }, 'Show everything')));
+  $('main').replaceChildren(...main);
+
+  const extra = data.experience.concat(data.projects).flatMap(e => e.focus || []);
+  const opts = [...new Set([...FOCUS, ...extra])];
+  $('nav').replaceChildren(h('div', { class: 'links' }, links),
+    h('fieldset', {}, h('legend', {}, 'Show roles in'),
+      [null, ...opts].map(o => h('button', { class: 'pick', 'aria-pressed': String(focus === o), onclick: () => { focus = o; render(); } }, o || 'Everything'))));
+}
+
+const keyOf = (s, e) => s.list ? s.key + '/' + e.id : s.key;
+const chips = (list, click) => list?.length ? h('ul', { class: 'chips' }, list.map(x => h('li', {}, click ? h('button', { title: 'Find everything with ' + x, onclick: () => search(x) }, lit(x)) : h('span', {}, lit(x))))) : null;
+
+function view(s, e) {
+  const name = e.title || e.school || s.name;
+  const buttons = h('div', { class: 'tools' },
+    e.bullets?.length && h('button', { class: 'btn', 'aria-label': 'Copy ' + name, onclick: () => copy(e) }, 'Copy'),
+    h('button', { class: 'btn', 'aria-label': 'Edit ' + name, onclick: () => edit(s, e) }, 'Edit'));
+  if (!s.list || s.key === 'education') {
+    const skip = s.list ? ['school', 'division', 'graduation', 'location'] : [];
+    return h('article', { id: e.id },
+      h('div', { class: 'when' }, s.list && [h('strong', {}, lit(e.graduation)), lit(e.location)]),
+      h('div', { class: 'top' },
+        h('div', {}, s.list && [h('h3', {}, lit(e.school)), h('p', { class: 'org' }, lit(e.division))],
+          h('dl', {}, s.fields.filter(f => !skip.includes(f.key) && (isList(f) ? e[f.key]?.length : e[f.key])).map(f =>
+            h('div', {}, h('dt', {}, f.label), h('dd', {}, isList(f) ? chips(e[f.key], s.key === 'skills') : lit(e[f.key])))))),
+        buttons));
+  }
+  return h('article', { id: e.id },
+    h('div', { class: 'when' }, h('strong', {}, lit(dates(e))), lit(e.location)),
+    h('div', {},
+      h('div', { class: 'top' }, h('div', {}, h('h3', {}, lit(e.title)), e.organization && h('p', { class: 'org' }, lit(e.organization))), buttons),
+      e.summary && h('p', { class: 'summary' }, lit(e.summary)),
+      e.bullets?.length && h('ul', { class: 'bullets' }, e.bullets.map(b => h('li', {}, lit(b)))),
+      chips(e.skills, true)));
+}
+
+async function copy(e) {
+  const head = [e.title, e.organization, e.location, dates(e)].filter(Boolean).join(', ');
+  try { await navigator.clipboard.writeText([head, ...e.bullets.map(b => '• ' + b)].join('\n')); toast('Copied ' + e.title); }
+  catch { toast('The browser blocked copying'); }
+}
+
+/* ---------- Timeline ---------- */
+const ruler = document.createElement('canvas').getContext('2d');
+function timeline() {
+  const jobs = data.experience.filter(e => /^\d{4}-\d{2}$/.test(e.start || ''));
+  const box = $('.time-in'); $('.time').hidden = !jobs.length;
+  if (!jobs.length) return;
+  const now = new Date(), end = now.getFullYear() + (now.getMonth() + 1) / 12;
+  const from = Math.min(...jobs.map(e => Math.floor(years(e.start))));
+  const to = Math.max(end, ...jobs.map(e => e.end ? years(e.end) + 1 / 12 : end));
+  const W = box.clientWidth, x = y => (y - from) / (to - from) * W;
+  ruler.font = '12px Lexend, system-ui, sans-serif';
+
+  const lanes = [], bars = [];
+  for (const e of [...jobs].sort((a, b) => a.start.localeCompare(b.start))) {
+    const a = x(years(e.start)), b = Math.max(a + 10, x(e.end ? years(e.end) + 1 / 12 : end));
+    const tw = ruler.measureText(e.title).width + 4;
+    const inside = tw + 18 <= b - a;
+    const right = !inside && b + 6 + tw <= W;
+    const tx = inside ? a + 10 : right ? b + 6 : a - 6 - tw;
+    const L = Math.min(a, tx), R = Math.max(b, tx + tw);
+    let n = lanes.findIndex(l => l.every(([s, t]) => R + 10 < s || L - 10 > t));
+    if (n < 0) n = lanes.push([]) - 1;
+    lanes[n].push([L, R]);
+    bars.push(h('button', {
+      class: 'span' + (hit(e) && inFocus(e) ? '' : ' dim'), title: `${e.title}, ${e.organization}\n${dates(e)}`,
+      'aria-label': `Go to ${e.title}, ${e.organization}, ${dates(e)}`,
+      style: { left: L + 'px', width: R - L + 'px', top: 40 + n * 28 + 'px' },
+      onclick: () => {
+        if (!(hit(e) && inFocus(e))) { focus = null; search(''); }
+        if (location.hash === '#' + e.id) document.getElementById(e.id)?.scrollIntoView(); else location.hash = e.id;
+      } },
+      h('i', { style: { left: a - L + 'px', width: b - a + 'px' } }),
+      h('b', { class: inside ? 'in' : '', style: { left: tx - L + 'px' } }, e.title)));
+  }
+  box.style.height = 40 + lanes.length * 28 + 12 + 'px';
+  const ys = []; for (let y = from; y < to; y++) ys.push(h('div', { class: 'year', style: { left: x(y) + 'px' } }, String(y)));
+  box.replaceChildren(...ys, ...bars);
+}
+let lastW = innerWidth;
+addEventListener('resize', () => { if (data && innerWidth !== lastW) { lastW = innerWidth; timeline(); } });
+document.fonts?.ready.then(() => data && timeline());
+
+/* ---------- Editing ---------- */
+function edit(s, e) {
+  const key = e ? keyOf(s, e) : s.key + '/new';
+  const value = e ? clone(e) : {};
+  for (const f of s.fields) value[f.key] ??= isList(f) ? [] : f.orNow ? null : '';
+  if (!e && s.key === 'experience' || !e && s.key === 'projects') value.bullets = [''];
+  drafts.set(key, { value, original: JSON.stringify(value), isNew: !e });
+  render();
+  const form = document.querySelector(`form[data-key="${CSS.escape(key)}"]`);
+  form.closest('article').scrollIntoView({ block: 'nearest' });
+  form.querySelector('input, textarea').focus({ preventScroll: !!e });
+}
+
+function editor(s, key) {
+  const d = drafts.get(key), v = d.value;
+  const form = h('form', { 'data-key': key, novalidate: true, onsubmit: ev => { ev.preventDefault(); save(s, key); } },
+    s.fields.map(f => field(f, v, key)),
+    d.error && h('p', { class: 'err f wide', role: 'alert' }, d.error),
+    h('div', { class: 'actions' },
+      h('button', { class: 'btn primary', type: 'submit' }, 'Save'),
+      h('button', { class: 'btn', type: 'button', onclick: () => cancel(key) }, 'Cancel'),
+      s.list && !d.isNew && h('button', { class: 'btn danger', type: 'button', onclick: () => remove(s, key) }, 'Delete ' + s.one)));
+  return h('article', { class: 'editing', id: v.id }, form);
+}
+
+function field(f, v, key) {
+  const id = slug(key + ' ' + f.key);
+  const bad = drafts.get(key).bad === f.key;
+  const label = h('label', { for: id }, f.label, f.hint && h('small', {}, '  ' + f.hint));
+  if (f.type === 'lines') {
+    const t = h('textarea', { id, rows: Math.min(10, Math.max(3, v[f.key].length)), oninput: () => v[f.key] = t.value.split('\n').map(x => x.trim()).filter(Boolean) });
+    t.value = v[f.key].join('\n');
+    return h('div', { class: 'f' }, label, t);
+  }
+  if (f.type === 'text') {
+    const t = h('textarea', { id, rows: 2, oninput: () => v[f.key] = t.value });
+    t.value = v[f.key];
+    return h('div', { class: 'f wide' }, label, t);
+  }
+  if (f.type === 'focus') return h('div', { class: 'f', role: 'group', 'aria-label': f.label }, h('span', { class: 'lab' }, f.label),
+    h('div', {}, [...new Set([...FOCUS, ...v[f.key]])].map(o => {
+      const c = h('input', { type: 'checkbox', checked: v[f.key].includes(o), onchange: () => v[f.key] = c.checked ? [...v[f.key], o] : v[f.key].filter(x => x !== o) });
+      return h('label', { class: 'check' }, c, o);
+    })));
+  if (f.type === 'bullets') {
+    const list = h('div');
+    const draw = at => {
+      list.replaceChildren(...v[f.key].map((b, i, all) => {
+        const t = h('textarea', { rows: 2, 'aria-label': `Bullet point ${i + 1}`, oninput: () => all[i] = t.value });
+        t.value = b;
+        const move = to => { all.splice(to, 0, all.splice(i, 1)[0]); draw(to); };
+        return h('div', { class: 'row' }, t, h('div', { class: 'tools' },
+          h('button', { class: 'btn', type: 'button', title: 'Move up', 'aria-label': `Move bullet ${i + 1} up`, disabled: i === 0, onclick: () => move(i - 1) }, '↑'),
+          h('button', { class: 'btn', type: 'button', title: 'Move down', 'aria-label': `Move bullet ${i + 1} down`, disabled: i === all.length - 1, onclick: () => move(i + 1) }, '↓'),
+          h('button', { class: 'btn', type: 'button', 'aria-label': `Remove bullet ${i + 1}`, onclick: () => { all.splice(i, 1); draw(); } }, 'Remove')));
+      }));
+      if (at != null) list.children[at].querySelector('textarea').focus();
+    };
+    draw();
+    return h('div', { class: 'f wide' }, h('span', { class: 'lab' }, f.label), list,
+      h('div', {}, h('button', { class: 'btn', type: 'button', onclick: () => { v[f.key].push(''); draw(v[f.key].length - 1); } }, 'Add bullet point')));
+  }
+  const input = h('input', { id, type: f.type || 'text', placeholder: f.type === 'month' ? 'YYYY-MM' : null, 'aria-invalid': bad ? 'true' : null, oninput: () => v[f.key] = input.value });
+  input.value = v[f.key] ?? '';
+  if (!f.orNow) return h('div', { class: 'f' + (f.wide ? ' wide' : '') }, label, input);
+  const c = h('input', { type: 'checkbox', checked: v[f.key] === null, onchange: () => { input.disabled = c.checked; v[f.key] = c.checked ? null : input.value; } });
+  input.disabled = v[f.key] === null;
+  return h('div', { class: 'f' }, label, input, h('label', { class: 'check' }, c, f.orNow));
+}
+
+function save(s, key) {
+  const d = drafts.get(key), v = clone(d.value);
+  for (const f of s.fields) {
+    if (f.type === 'bullets') v[f.key] = v[f.key].map(x => x.trim()).filter(Boolean);
+    else if (typeof v[f.key] === 'string') v[f.key] = v[f.key].trim();
+  }
+  const fail = (f, msg) => { d.bad = f.key; d.error = msg; render(); document.getElementById(slug(key + ' ' + f.key)).focus(); };
+  for (const f of s.fields) {
+    if (f.required && !v[f.key]) return fail(f, `Fill in “${f.label}” to save.`);
+    if (f.orNow && v[f.key] === '') return fail(f, `Pick an end date, or check “${f.orNow}”.`);
+    if (f.type === 'month' && v[f.key] && !/^\d{4}-(0[1-9]|1[0-2])$/.test(v[f.key])) return fail(f, `Write “${f.label}” as year and month, like 2025-05.`);
+  }
+  if (v.start && v.end && v.end < v.start) return fail(s.fields.find(f => f.key === 'end'), 'The end date is before the start date.');
+  drafts.delete(key);
+  if (!d.isNew && JSON.stringify(v) === d.original) return render();
+  change(() => {
+    if (!s.list) data[s.key] = v;
+    else if (d.isNew) {
+      const base = slug([v.title || v.school, v.organization].filter(Boolean).join(' ')) || s.one;
+      const taken = new Set(SECTIONS.filter(x => x.list).flatMap(x => data[x.key].map(e => e.id)));
+      let id = base; for (let n = 2; taken.has(id) || SECTIONS.some(x => x.key === id); n++) id = `${base}-${n}`;
+      data[s.key].unshift({ id, ...v });
+    } else data[s.key] = data[s.key].map(e => e.id === v.id ? v : e);
+  });
+}
+
+function cancel(key) {
+  const d = drafts.get(key);
+  drafts.delete(key); render();
+  if (JSON.stringify(d.value) !== d.original) toast('Edit discarded', 'Bring it back', () => { drafts.set(key, d); render(); });
+}
+
+function remove(s, key) {
+  const { value } = drafts.get(key);
+  drafts.delete(key);
+  change(() => data[s.key] = data[s.key].filter(e => e.id !== value.id));
+  const mark = undo.length;
+  toast(`Deleted ${value.title || value.school}`, 'Undo', () => undo.length === mark && undoLast());
+}
+
+start();
+</script>
+</body>
+</html>

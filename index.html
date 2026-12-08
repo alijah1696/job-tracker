@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src data:; connect-src https://api.github.com; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Job tracker</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect x='1' y='1' width='14' height='14' rx='4' fill='%231c6548'/><path d='M4.5 8.2l2.4 2.4 4.6-5' fill='none' stroke='%23ffd83d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+<link rel="stylesheet" href="app/shared.css">
+<style>
+/* Coming up */
+.soon { background: var(--mist); }
+.soon .wrap { padding-top: 22px; padding-bottom: 22px; }
+.soon h2, .group h2 { font-size: 22px; }
+.soon ul { list-style: none; margin-top: 8px; }
+.soon li { display: grid; grid-template-columns: 190px minmax(0, 1fr) auto; gap: 2px 24px; align-items: center; padding: 8px 0; }
+.soon li + li { border-top: 1px solid var(--line); }
+.soon .day { font-size: 14px; }
+.soon .now { font-weight: 700; }
+.soon .late { color: var(--red); }
+.soon li p span { color: var(--soft); }
+.go { border: 0; background: none; padding: 0; color: var(--green); text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.more { margin-top: 10px; }
+
+/* Job list */
+nav .primary { width: 100%; padding: 8px 12px; }
+.pick { display: flex; justify-content: space-between; width: calc(100% + 20px); }
+.pick span { color: var(--soft); }
+.pick[aria-pressed=true] span { color: inherit; }
+section.group + section.group { margin-top: 44px; }
+.group h2 span { color: var(--soft); font-weight: 400; margin-left: 8px; }
+article { padding: 16px 0; border-top: 1px solid var(--line); }
+.line { display: grid; grid-template-columns: minmax(0, 1fr) 140px 296px; gap: 4px 24px; align-items: start; }
+.line h3, .org, .soon p, dd { overflow-wrap: anywhere; }
+.next { grid-column: 1 / -1; font-size: 14px; }
+.when { font-size: 14px; line-height: 1.5; padding-top: 2px; }
+.when span { display: block; color: var(--soft); }
+.line .tools { gap: 6px; justify-content: flex-end; }
+
+/* Inside an open job */
+.info { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px 40px; margin-top: 18px; padding: 20px 24px; background: var(--mist); border-radius: 10px; }
+.info h4 { margin: 0 0 8px; font-size: 15px; }
+.info .foot { grid-column: 1 / -1; }
+.info dl { margin-top: 0; }
+.info a { color: var(--green); }
+.past { list-style: none; margin: 0; padding: 0; }
+.past > li { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; gap: 0 12px; padding: 8px 0; align-items: start; }
+.past > li:first-child { padding-top: 0; }
+.past > li + li { border-top: 1px solid var(--line); }
+.past > li:has(form) { display: block; }
+.past time { font-size: 14px; color: var(--soft); padding-top: 1px; }
+.past strong { display: block; }
+.past p, .pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.pre { max-width: 75ch; }
+summary { cursor: pointer; font-weight: 700; margin-bottom: 8px; }
+.update { margin-top: 16px; background: var(--mist); border-radius: 10px; padding: 20px 24px; }
+.info .update { margin: 0; padding: 8px 0; }
+.empty { padding: 4vh 0; max-width: 460px; }
+.empty p { margin: 8px 0 18px; }
+
+@media (max-width: 800px) {
+  .soon li { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .soon li .tools { margin-top: 4px; }
+  .line, .info { grid-template-columns: minmax(0, 1fr); }
+  .line .when { padding-top: 0; }
+  .line .tools { margin-top: 6px; flex-wrap: wrap; justify-content: flex-start; }
+  .info, .update, article.editing { padding: 16px; }
+  .pick { gap: 8px; width: auto; }
+}
+</style>
+</head>
+<body>
+<header class="bar" hidden>
+  <div class="bar-in">
+    <h1>Job tracker</h1>
+    <a class="btn" href="experience.html">Experience</a>
+    <input type="search" id="q" placeholder="Search jobs and notes" aria-label="Search jobs and notes">
+    <span class="status" role="status"></span>
+    <button class="btn" id="undo" disabled>Undo</button>
+  </div>
+</header>
+<div class="banner" hidden><div class="wrap"></div></div>
+<div class="soon" hidden><div class="wrap"></div></div>
+<div class="wrap cols" hidden><nav aria-label="Filter jobs"></nav><main></main></div>
+<div class="open" hidden></div>
+<div class="toast" role="status" hidden></div>
+
+<script src="app/shared.js"></script>
+<script>
+'use strict';
+/* ---------- Statuses, and the fields in each form ---------- */
+const STATUSES = ['To apply', 'Applied', 'Interviewing', 'Offer', 'Hired', 'Rejected', 'No response', 'Withdrawn'];
+const CLOSED = ['Rejected', 'No response', 'Withdrawn'];
+const ORDER = ['Hired', 'Offer', 'Interviewing', 'Applied', 'To apply', ...CLOSED];   // how the list is arranged
+const FOLLOW_UP_DAYS = 7;
+
+let resumes = [];   // one per file in Profiles: { id, name }
+const withCurrent = (list, now) => now && !list.some(o => o[0] === now) ? [...list, [now, now]] : list;
+const statusField = { key: 'status', label: 'Status', type: 'select', options: now => withCurrent(STATUSES.map(s => [s, s]), now) };
+const nextFields = [{ key: 'nextWhat', label: 'Next step', hint: 'Like “Interview at 2 PM”' }, { key: 'nextDate', label: 'Next step date', type: 'date' }];
+
+const JOB = [
+  { key: 'title', label: 'Job title', required: true },
+  { key: 'company', label: 'Company', required: true },
+  { ...statusField, onlyNew: true, redraw: v => { if (v.status === 'To apply') v.applied = ''; if (v.status === 'Applied') v.applied ||= today(); } },
+  { key: 'applied', label: 'Date applied', type: 'date' },
+  { key: 'link', label: 'Link to the posting', wide: true },
+  { key: 'location', label: 'Location' },
+  { key: 'pay', label: 'Pay' },
+  { key: 'resume', label: 'Resume used', type: 'select', options: now => withCurrent([['', 'Not chosen yet'], ...resumes.map(r => [r.id, r.name])], now) },
+  { key: 'source', label: 'Where I found it', hint: 'Like Indeed or a friend' },
+  { key: 'contact', label: 'Contact', hint: 'Name, phone or email', wide: true },
+  ...nextFields,
+  { key: 'notes', label: 'Notes', type: 'text' },
+  { key: 'posting', label: 'Job description', hint: 'Paste it here in case the posting gets taken down', type: 'text' },
+];
+const UPDATE = [statusField, { key: 'date', label: 'Date', type: 'date' }, { key: 'note', label: 'What happened', type: 'text' }, ...nextFields];
+const ENTRY = UPDATE.slice(0, 3);
+
+/* ---------- Dates, always in this computer's time zone ---------- */
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const isDay = s => /^\d{4}-\d{2}-\d{2}$/.test(s || '');
+const utc = s => Date.UTC(+s.slice(0, 4), s.slice(5, 7) - 1, +s.slice(8, 10));
+const daysUntil = s => Math.round((utc(s) - utc(today())) / 864e5);
+function day(s, weekday) {
+  if (!isDay(s)) return s || '';
+  const d = new Date(utc(s));
+  return (weekday ? ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getUTCDay()] + ', ' : '')
+    + `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}` + (s.slice(0, 4) === today().slice(0, 4) ? '' : `, ${d.getUTCFullYear()}`);
+}
+const count = n => n === 1 ? '1 day' : n + ' days';
+const ago = n => n <= 0 ? 'today' : n === 1 ? 'yesterday' : n + ' days ago';
+
+/* ---------- Jobs ---------- */
+let filter = null, showAllSoon = false;
+const opened = new Set();   // ids of the jobs showing their details
+const isOpen = j => !CLOSED.includes(j.status);
+const lastActive = j => [j.added, j.applied, ...j.updates.map(u => u.date)].filter(isDay).sort().pop() || '';
+const idle = j => lastActive(j) ? -daysUntil(lastActive(j)) : 0;
+const nameOf = j => `${j.title} at ${j.company}`;
+const find = key => data.jobs.find(j => j.id === key.split('/')[1]);   // forms are keyed "job/<id>", "update/<id>" or "entry/<id>/<the update>"
+const entryKey = (j, u) => `entry/${j.id}/${JSON.stringify(u)}`;
+
+function newId(j, taken) {
+  const base = slug(`${j.title || ''} ${j.company || ''}`) || 'job';
+  let id = base; for (let n = 2; taken.has(id); n++) id = `${base}-${n}`;
+  return id;
+}
+function sortAll() { for (const j of data.jobs) j.updates.sort((a, b) => (a.date || '').localeCompare(b.date || '')); }
+
+// Everything with a next step, plus applications that have gone quiet. Soonest first.
+function comingUp() {
+  const list = [];
+  for (const j of data.jobs.filter(isOpen)) {
+    const n = j.nextStep;
+    if (n && (n.what || n.date)) list.push({ j, what: n.what || 'Next step', date: isDay(n.date) ? n.date : '' });
+    else if (j.status === 'Applied' && idle(j) >= FOLLOW_UP_DAYS) list.push({ j, quiet: idle(j), date: today() });
+  }
+  return list.sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999') || (a.quiet || 0) - (b.quiet || 0));
+}
+
+/* ---------- Loading ---------- */
+async function start() {
+  if (!location.protocol.startsWith('http')) return problem('Run “Open Tracker.bat” to open your job tracker', 'Your jobs can’t be saved when this page is opened by itself. You’ll find that file in the same folder.');
+  if (onWeb && !webKey.get()) return connect();
+  store = onWeb ? githubStore('Tracking/jobs.json') : serverStore('/Tracking/jobs.json', 'node app\\server.js');
+  await load();
+  try { resumes = onWeb ? await webResumes() : await (await fetch('/profiles.json')).json(); } catch {}
+  if (data && !drafts.size) render();
+}
+
+async function webResumes() {
+  const files = (await github('Profiles')).filter(f => f.name.endsWith('.json'));
+  return Promise.all(files.map(async f => ({ id: f.name.slice(0, -5), name: JSON.parse(fromBase64((await github('Profiles/' + f.name)).content)).name })));
+}
+
+async function load(text) {
+  try {
+    const d = JSON.parse(text ?? await store.load());
+    if (!Array.isArray(d.jobs)) throw Error('the list of jobs is missing');
+    const taken = new Set();
+    for (const j of d.jobs) {   // fill in whatever a hand-edited entry leaves out
+      if (!j.id || taken.has(j.id)) j.id = newId(j, taken);
+      taken.add(j.id);
+      j.updates ??= []; j.status ||= 'To apply';
+    }
+    data = d; sortAll();
+  } catch (e) {
+    if (e instanceof BadKey) return connect(e.message);
+    return problem('Couldn’t open your jobs', `Tracking/jobs.json can’t be read: ${e.message}.`, true);
+  }
+  $('.open').hidden = true;
+  for (const s of ['.bar', '.cols']) $(s).hidden = false;
+  banner(); render();
+}
+
+function problem(title, text, retry) {
+  for (const s of ['.bar', '.soon', '.cols']) $(s).hidden = true;
+  $('.open').hidden = false;
+  $('.open').replaceChildren(h('h2', {}, title), h('p', {}, text), retry ? h('button', { class: 'btn primary', onclick: () => start() }, 'Try again') : '');
+}
+
+let drawnOn = today();
+addEventListener('focus', () => { if (data && drawnOn !== today()) render(); });   // left open overnight
+
+/* ---------- Rendering ---------- */
+function render() {
+  drawnOn = today();
+  for (const k of drafts.keys()) {   // close forms whose job or update is gone, for example after an undo
+    const j = find(k);
+    if (k !== 'new' && (!j || (k.startsWith('entry/') && !j.updates.some(u => entryKey(j, u) === k)))) drafts.delete(k);
+  }
+  $('#undo').disabled = !undo.length;
+  soon();
+
+  const editing = j => [...drafts.keys()].some(k => k.split('/')[1] === j.id);
+  const shown = data.jobs.filter(j => editing(j) || (hit(j) && (!filter || j.status === filter)));
+  const order = [...ORDER, ...new Set(data.jobs.map(j => j.status).filter(s => !ORDER.includes(s)))];
+  const main = [];
+  if (drafts.has('new')) main.push(jobForm('new'));
+  for (const s of order) {
+    const jobs = shown.filter(j => j.status === s).sort((a, b) => lastActive(b).localeCompare(lastActive(a)) || (a.company || '').localeCompare(b.company || ''));
+    if (jobs.length) main.push(h('section', { class: 'group' }, h('div', { class: 'sec-head' }, h('h2', {}, s, h('span', {}, jobs.length))), jobs.map(view)));
+  }
+  if (!data.jobs.length && !main.length) main.push(h('div', { class: 'empty' }, h('h2', {}, 'No jobs yet'),
+    h('p', {}, 'Add one you want to apply to, or one you already applied to.'),
+    h('button', { class: 'btn primary', onclick: addJob }, 'Add your first job')));
+  else if (!main.length) main.push(h('p', { class: 'none' }, q ? 'No jobs match. ' : `No jobs are marked ${filter}. `,
+    h('button', { class: 'btn', onclick: () => { filter = null; search(''); } }, 'Show all jobs')));
+  $('main').replaceChildren(...main);
+
+  const total = s => String(data.jobs.filter(j => !s || j.status === s).length);
+  $('nav').replaceChildren(h('button', { class: 'btn primary', onclick: addJob }, 'Add job'),
+    h('fieldset', {}, h('legend', {}, 'Show'),
+      [null, ...order].map(s => h('button', { class: 'pick', 'aria-pressed': String(filter === s), onclick: () => { filter = s; render(); } }, s || 'All jobs', h('span', {}, total(s))))));
+}
+
+function soon() {
+  const all = comingUp(), list = showAllSoon ? all : all.slice(0, 5);
+  $('.soon').hidden = !all.length;
+  $('.soon .wrap').replaceChildren(h('h2', {}, 'Coming up'), h('ul', {}, list.map(({ j, what, date, quiet }) => {
+    const n = date && daysUntil(date);
+    const label = quiet ? 'Follow up?' : !date ? 'No date set' : n < 0 ? `${day(date)}, ${count(-n)} late` : n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : day(date, true);
+    const tone = quiet || !date || n > 1 ? '' : n < 0 ? ' now late' : ' now';
+    return h('li', {},
+      h('span', { class: 'day' + tone }, label),
+      h('p', {}, quiet ? `Nothing new in ${count(quiet)}` : what, h('span', {}, ' for '), h('button', { class: 'go', onclick: () => goTo(j) }, nameOf(j))),
+      h('div', { class: 'tools' },
+        quiet
+          ? h('button', { class: 'btn', 'aria-label': `I followed up on ${nameOf(j)}`, onclick: () => quick(j, { note: 'Followed up' }, 'Marked as followed up') }, 'I followed up')
+          : h('button', { class: 'btn', 'aria-label': `Done: ${what}, ${nameOf(j)}`, onclick: () => quick(j, { note: 'Done: ' + what, clear: true }, 'Marked as done') }, 'Done'),
+        h('button', { class: 'btn', 'aria-label': 'Add update to ' + nameOf(j), onclick: () => addUpdate(j) }, 'Add update')));
+  })), all.length > 5 ? h('button', { class: 'btn more', onclick: () => { showAllSoon = !showAllSoon; render(); } }, showAllSoon ? 'Show fewer' : `Show all ${all.length}`) : '');
+}
+
+// Make sure a job isn't hidden by the search or filter.
+function reveal(j) {
+  if (hit(j) && (!filter || j.status === filter)) return;
+  filter = null; q = ''; $('#q').value = '';
+}
+function goTo(j) {
+  opened.add(j.id); reveal(j); render();
+  document.getElementById(j.id)?.scrollIntoView();
+}
+
+function view(j) {
+  if (drafts.has('job/' + j.id)) return jobForm('job/' + j.id);
+  const open = opened.has(j.id) || j.updates.some(u => drafts.has(entryKey(j, u)));
+  const n = isOpen(j) && j.nextStep, start = isDay(j.applied) ? j.applied : j.added;
+  return h('article', { id: j.id },
+    h('div', { class: 'line' },
+      h('div', {}, h('h3', {}, lit(j.title)), h('p', { class: 'org' }, lit([j.company, j.location].filter(Boolean).join(', ')))),
+      h('div', { class: 'when' }, isDay(j.applied) ? 'Applied ' + day(j.applied) : isDay(j.added) ? 'Added ' + day(j.added) : '',
+        lastActive(j) > (start || '') && h('span', {}, 'Updated ' + ago(idle(j)))),
+      h('div', { class: 'tools' },
+        j.status === 'To apply' && h('button', { class: 'btn', 'aria-label': 'Mark applied: ' + nameOf(j), onclick: () => quick(j, { status: 'Applied', clear: true }, 'Marked as applied') }, 'Mark applied'),
+        h('button', { class: 'btn', 'aria-label': 'Add update to ' + nameOf(j), onclick: () => addUpdate(j) }, 'Add update'),
+        h('button', { class: 'btn', 'aria-expanded': String(open), 'aria-label': 'Details of ' + nameOf(j), onclick: () => {
+          if (!opened.delete(j.id)) opened.add(j.id);
+          render();
+          document.getElementById(j.id)?.querySelector('[aria-expanded]')?.focus();
+        } }, open ? 'Hide' : 'Details')),
+      n && (n.what || n.date) && h('p', { class: 'next' }, h('b', {}, 'Next: '), lit(n.what || 'Next step'), n.date ? `, ${day(n.date, true)}` : '')),
+    drafts.has('update/' + j.id) && h('div', { class: 'update' }, form('update/' + j.id, UPDATE, saveUpdate, 'Save update')),
+    open && details(j));
+}
+
+function details(j) {
+  const link = /^https?:\/\//i.test(j.link || '') ? h('a', { href: j.link, target: '_blank', rel: 'noopener noreferrer' }, 'Open the posting') : j.link;
+  const facts = [['Posting', j.link, link], ['Pay', j.pay], ['Resume used', j.resume, resumes.find(r => r.id === j.resume)?.name], ['Where I found it', j.source], ['Contact', j.contact]].filter(f => f[1]);
+  return h('div', { class: 'info' },
+    h('div', {}, h('h4', {}, 'Updates'),
+      j.updates.length ? h('ol', { class: 'past' }, [...j.updates].reverse().map(u => {
+        const key = entryKey(j, u);
+        return drafts.has(key) ? h('li', {}, h('div', { class: 'update' }, form(key, ENTRY, saveEntry, 'Save', ['Delete update', removeEntry])))
+          : h('li', {}, h('time', { datetime: u.date }, day(u.date)), h('div', {}, h('strong', {}, lit(u.status)), u.note && h('p', {}, lit(u.note))),
+            h('button', { class: 'btn', 'aria-label': `Edit update from ${day(u.date)}`, onclick: () => begin(key, { ...u }) }, 'Edit'));
+      })) : h('p', { class: 'when' }, 'Nothing yet. Use “Add update” when something happens.')),
+    h('div', {}, h('h4', {}, 'About this job'),
+      facts.length || j.notes
+        ? h('dl', {}, facts.map(([name, text, shown]) => h('div', {}, h('dt', {}, name), h('dd', {}, shown || lit(text)))),
+          j.notes && h('div', {}, h('dt', {}, 'Notes'), h('dd', { class: 'pre' }, lit(j.notes))))
+        : h('p', { class: 'when' }, 'No details added.')),
+    j.posting && h('details', { class: 'foot', open: !!q && j.posting.toLowerCase().includes(q.toLowerCase()) }, h('summary', {}, 'Job description'), h('p', { class: 'pre' }, lit(j.posting))),
+    h('div', { class: 'foot' }, h('button', { class: 'btn', 'aria-label': 'Edit ' + nameOf(j), onclick: () => begin('job/' + j.id, toForm(j)) }, 'Edit job')));
+}
+
+/* ---------- Forms ---------- */
+const toForm = j => ({ ...Object.fromEntries(JOB.map(f => [f.key, j[f.key] ?? ''])), nextWhat: j.nextStep?.what || '', nextDate: j.nextStep?.date || '' });
+const toNext = v => v.nextWhat || v.nextDate ? { date: v.nextDate, what: v.nextWhat } : null;
+
+function begin(key, value) {
+  if (!drafts.has(key)) drafts.set(key, { value, original: JSON.stringify(value) });
+  render();
+  const f = document.querySelector(`form[data-key="${CSS.escape(key)}"]`);
+  if (!f) return;
+  (key === 'new' ? f.closest('article') : f).scrollIntoView({ block: key === 'new' ? 'start' : 'nearest' });
+  f.querySelector(key.startsWith('update/') ? 'textarea' : 'input, select, textarea').focus({ preventScroll: true });
+}
+function addJob() { begin('new', { ...toForm({}), status: 'To apply' }); }
+function addUpdate(j) {
+  reveal(j);
+  drafts.delete('job/' + j.id);
+  begin('update/' + j.id, { status: j.status, date: today(), note: '', nextWhat: j.nextStep?.what || '', nextDate: j.nextStep?.date || '' });
+}
+
+function jobForm(key) {
+  const fresh = key === 'new';
+  return h('article', { class: 'editing', id: fresh ? null : key.slice(4) },
+    form(key, JOB.filter(f => fresh || !f.onlyNew), saveJob, fresh ? 'Add job' : 'Save', !fresh && ['Delete job', removeJob]));
+}
+
+function form(key, fields, save, label, extra) {
+  const d = drafts.get(key);
+  return h('form', { 'data-key': key, novalidate: true, onsubmit: e => {
+    e.preventDefault();
+    for (const f of fields) d.value[f.key] = String(d.value[f.key] ?? '').trim();
+    d.bad = d.error = null;
+    const empty = fields.find(f => f.required && !d.value[f.key]);
+    if (empty) fail(key, `Fill in “${empty.label}” to save.`, empty.key); else save(key, d);
+  } },
+    fields.map(f => field(f, d, key)),
+    d.error && h('p', { class: 'err f wide', role: 'alert' }, d.error),
+    h('div', { class: 'actions' },
+      h('button', { class: 'btn primary', type: 'submit' }, d.again || label),
+      h('button', { class: 'btn', type: 'button', onclick: () => cancel(key) }, 'Cancel'),
+      extra && h('button', { class: 'btn danger', type: 'button', onclick: () => extra[1](key) }, extra[0])));
+}
+
+function field(f, d, key) {
+  const v = d.value, id = slug(key + ' ' + f.key), set = () => v[f.key] = el.value;
+  const el = f.type === 'select'
+    ? h('select', { id, onchange: () => { set(); if (f.redraw) { f.redraw(v); render(); document.getElementById(id).focus(); } } }, f.options(v[f.key]).map(([val, text]) => h('option', { value: val }, text)))
+    : h(f.type === 'text' ? 'textarea' : 'input', { id, type: f.type === 'text' ? null : f.type || 'text', rows: f.type === 'text' ? 3 : null, 'aria-invalid': d.bad === f.key ? 'true' : null, oninput: set });
+  el.value = v[f.key] ?? '';
+  return h('div', { class: 'f' + (f.wide || f.type === 'text' ? ' wide' : '') }, h('label', { for: id }, f.label, f.hint && h('small', {}, '  ' + f.hint)), el);
+}
+
+function fail(key, msg, bad) {
+  Object.assign(drafts.get(key), { error: msg, bad });
+  render();
+  if (bad) document.getElementById(slug(key + ' ' + bad))?.focus();
+}
+function cancel(key) {
+  const d = drafts.get(key);
+  drafts.delete(key); render();
+  if (JSON.stringify(d.value) !== d.original) toast('Edit discarded', 'Bring it back', () => { drafts.set(key, d); render(); });
+}
+
+/* ---------- Changing jobs ---------- */
+function setStatus(j, status, date) {
+  j.status = status;
+  if (status === 'To apply') j.applied = ''; else if (status === 'Applied') j.applied ||= date;
+}
+function undoable(text) { const mark = undo.length; toast(text, 'Undo', () => undo.length === mark && undoLast()); }
+
+// One-click changes: mark applied, done, I followed up.
+function quick({ id }, { status, note = '', clear }, text) {
+  if (filter && status && status !== filter) filter = null;
+  change(() => {
+    const j = find('job/' + id);
+    setStatus(j, status || j.status, today());
+    if (clear) j.nextStep = null;
+    j.updates.push({ date: today(), status: j.status, note });
+  });
+  undoable(text);
+}
+
+// The same posting, or the same job at the same place.
+function sameJob(v) {
+  const norm = s => (s || '').trim().toLowerCase(), url = s => norm(s).replace(/^https?:\/\/(www\.)?/, '').replace(/\/+$/, '');
+  return data.jobs.find(j => (v.link && url(j.link) === url(v.link)) ||
+    (norm(j.company) === norm(v.company) && norm(j.title) === norm(v.title) && (!v.location || !j.location || norm(j.location) === norm(v.location))));
+}
+
+function saveJob(key, d) {
+  const { nextWhat, nextDate, status: picked, ...v } = d.value, fresh = key === 'new', nextStep = toNext(d.value);
+  if (/^[\w-]+(\.[\w-]+)+([/?#:]|$)/.test(v.link)) v.link = 'https://' + v.link;
+  const twin = fresh && sameJob(v), sig = JSON.stringify(d.value);
+  if (twin && d.asked !== sig) {
+    Object.assign(d, { asked: sig, again: 'Add it anyway' });
+    return fail(key, `You already have ${nameOf(twin)}, marked ${twin.status}.`);
+  }
+  drafts.delete(key);
+  if (!fresh && sig === d.original) return render();
+
+  if (!fresh) return change(() => {
+    const j = Object.assign(find(key), v, { nextStep });
+    if (j.status === 'To apply' && j.applied) { j.status = 'Applied'; j.updates.push({ date: j.applied, status: 'Applied', note: '' }); }
+  });
+
+  const status = picked === 'To apply' && v.applied ? 'Applied' : picked;
+  const { title, company, applied, notes, posting, ...rest } = v;
+  const date = status === 'Applied' && applied || today();
+  const id = newId(v, new Set(data.jobs.map(j => j.id)));
+  if (filter !== status) filter = null;
+  q = ''; $('#q').value = '';
+  change(() => data.jobs.unshift({ id, company, title, status, added: today(), applied: status === 'Applied' ? date : applied, ...rest, nextStep, notes, posting,
+    updates: status === 'To apply' ? [] : [{ date, status, note: '' }] }));
+  undoable('Added ' + title);
+}
+
+function saveUpdate(key, d) {
+  const v = d.value, j = find(key), nextStep = toNext(v), moved = v.status !== j.status;
+  if (!moved && !v.note && JSON.stringify(toNext(toForm(j))) === JSON.stringify(nextStep)) return fail(key, 'Change the status, write what happened, or set a next step.', 'note');
+  drafts.delete(key);
+  if (moved) filter = null;
+  change(() => {
+    const date = v.date || today();
+    setStatus(j, v.status, date);
+    j.nextStep = nextStep;
+    if (moved || v.note) j.updates.push({ date, status: v.status, note: v.note });
+  });
+  undoable(moved ? `Moved to ${v.status}` : 'Update added');
+}
+
+// Correcting or deleting the newest update also corrects the job's status.
+function changeEntry(key, fn) {
+  const j = find(key), i = j.updates.findIndex(u => entryKey(j, u) === key);
+  opened.add(j.id);
+  change(() => {
+    const newest = i === j.updates.length - 1 && j.updates[i].status === j.status;
+    fn(j.updates, i);
+    if (!newest) return;
+    sortAll();
+    const u = j.updates[j.updates.length - 1];
+    setStatus(j, u ? u.status : 'To apply', u?.date);
+  });
+}
+function saveEntry(key, d) {
+  if (JSON.stringify(d.value) === d.original) { drafts.delete(key); return render(); }
+  changeEntry(key, (list, i) => Object.assign(list[i], d.value, { date: d.value.date || list[i].date }));
+  undoable('Update changed');
+}
+function removeEntry(key) { changeEntry(key, (list, i) => list.splice(i, 1)); undoable('Update deleted'); }
+
+function removeJob(key) {
+  const j = find(key);
+  drafts.delete(key);
+  change(() => data.jobs = data.jobs.filter(x => x.id !== j.id));
+  undoable('Deleted ' + nameOf(j));
+}
+
+start();
+</script>
+</body>
+</html>
