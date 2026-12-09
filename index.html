@@ -39,6 +39,11 @@ article { padding: 16px 0; border-top: 1px solid var(--line); }
 .when span { display: block; color: var(--soft); }
 .line .tools { gap: 6px; justify-content: flex-end; }
 
+.match { margin: 6px 0 0; border: 1px solid var(--line); border-radius: 4px; background: #fff; padding: 1px 4px; font-size: 13px; cursor: pointer; }
+.match[data-is=High] { background: var(--marker); border-color: var(--marker); font-weight: 700; }
+.match[data-is=Medium] { background: var(--mist); }
+.match:not([data-is=High]):not([data-is=Medium]) { color: var(--soft); }
+
 /* Inside an open job */
 .info { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px 40px; margin-top: 18px; padding: 20px 24px; background: var(--mist); border-radius: 10px; }
 .info h4 { margin: 0 0 8px; font-size: 15px; }
@@ -95,6 +100,7 @@ const STATUSES = ['To apply', 'Applied', 'Interviewing', 'Offer', 'Hired', 'Reje
 const CLOSED = ['Rejected', 'No response', 'Withdrawn'];
 const ORDER = ['Hired', 'Offer', 'Interviewing', 'Applied', 'To apply', ...CLOSED];   // how the list is arranged
 const FOLLOW_UP_DAYS = 7;
+const MATCHES = [['High', 'High match'], ['Medium', 'Medium match'], ['Low', 'Low match'], ['', 'Not rated']];   // best first
 
 let resumes = [];   // one per file in Profiles: { id, name }
 const withCurrent = (list, now) => now && !list.some(o => o[0] === now) ? [...list, [now, now]] : list;
@@ -106,6 +112,8 @@ const JOB = [
   { key: 'company', label: 'Company', required: true },
   { ...statusField, onlyNew: true, redraw: v => { if (v.status === 'To apply') v.applied = ''; if (v.status === 'Applied') v.applied ||= today(); } },
   { key: 'applied', label: 'Date applied', type: 'date' },
+  { key: 'match', label: 'Match', hint: 'How close it is to what I want', type: 'select', options: now => withCurrent(MATCHES, now) },
+  { key: 'matchWhy', label: 'Why this match', hint: 'Like “close by, but nights only”' },
   { key: 'link', label: 'Link to the posting', wide: true },
   { key: 'location', label: 'Location' },
   { key: 'pay', label: 'Pay' },
@@ -134,7 +142,9 @@ const count = n => n === 1 ? '1 day' : n + ' days';
 const ago = n => n <= 0 ? 'today' : n === 1 ? 'yesterday' : n + ' days ago';
 
 /* ---------- Jobs ---------- */
-let filter = null, showAllSoon = false;
+let filter = null, matchFilter = null, showAllSoon = false;
+const inFilters = j => (!filter || j.status === filter) && (matchFilter === null || (j.match || '') === matchFilter);
+const matchRank = j => { const i = MATCHES.findIndex(m => m[0] === (j.match || '')); return i < 0 ? MATCHES.length : i; };
 const opened = new Set();   // ids of the jobs showing their details
 const isOpen = j => !CLOSED.includes(j.status);
 const lastActive = j => [j.added, j.applied, ...j.updates.map(u => u.date)].filter(isDay).sort().pop() || '';
@@ -216,25 +226,28 @@ function render() {
   soon();
 
   const editing = j => [...drafts.keys()].some(k => k.split('/')[1] === j.id);
-  const shown = data.jobs.filter(j => editing(j) || (hit(j) && (!filter || j.status === filter)));
+  const shown = data.jobs.filter(j => editing(j) || (hit(j) && inFilters(j)));
   const order = [...ORDER, ...new Set(data.jobs.map(j => j.status).filter(s => !ORDER.includes(s)))];
   const main = [];
   if (drafts.has('new')) main.push(jobForm('new'));
   for (const s of order) {
-    const jobs = shown.filter(j => j.status === s).sort((a, b) => lastActive(b).localeCompare(lastActive(a)) || (a.company || '').localeCompare(b.company || ''));
+    const jobs = shown.filter(j => j.status === s).sort((a, b) => matchRank(a) - matchRank(b) || lastActive(b).localeCompare(lastActive(a)) || (a.company || '').localeCompare(b.company || ''));
     if (jobs.length) main.push(h('section', { class: 'group' }, h('div', { class: 'sec-head' }, h('h2', {}, s, h('span', {}, jobs.length))), jobs.map(view)));
   }
   if (!data.jobs.length && !main.length) main.push(h('div', { class: 'empty' }, h('h2', {}, 'No jobs yet'),
     h('p', {}, 'Add one you want to apply to, or one you already applied to.'),
     h('button', { class: 'btn primary', onclick: addJob }, 'Add your first job')));
-  else if (!main.length) main.push(h('p', { class: 'none' }, q ? 'No jobs match. ' : `No jobs are marked ${filter}. `,
-    h('button', { class: 'btn', onclick: () => { filter = null; search(''); } }, 'Show all jobs')));
+  else if (!main.length) main.push(h('p', { class: 'none' }, q ? 'No jobs match your search. ' : 'No jobs here. ',
+    h('button', { class: 'btn', onclick: () => { filter = matchFilter = null; search(''); } }, 'Show all jobs')));
   $('main').replaceChildren(...main);
 
   const total = s => String(data.jobs.filter(j => !s || j.status === s).length);
   $('nav').replaceChildren(h('button', { class: 'btn primary', onclick: addJob }, 'Add job'),
     h('fieldset', {}, h('legend', {}, 'Show'),
-      [null, ...order].map(s => h('button', { class: 'pick', 'aria-pressed': String(filter === s), onclick: () => { filter = s; render(); } }, s || 'All jobs', h('span', {}, total(s))))));
+      [null, ...order].map(s => h('button', { class: 'pick', 'aria-pressed': String(filter === s), onclick: () => { filter = s; render(); } }, s || 'All jobs', h('span', {}, total(s))))),
+    h('fieldset', {}, h('legend', {}, 'Match'),
+      [[null, 'Any match'], ...MATCHES].map(([m, name]) => h('button', { class: 'pick', 'aria-pressed': String(matchFilter === m), onclick: () => { matchFilter = m; render(); } }, name,
+        h('span', {}, String(data.jobs.filter(j => m === null || (j.match || '') === m).length))))));
 }
 
 function soon() {
@@ -257,8 +270,8 @@ function soon() {
 
 // Make sure a job isn't hidden by the search or filter.
 function reveal(j) {
-  if (hit(j) && (!filter || j.status === filter)) return;
-  filter = null; q = ''; $('#q').value = '';
+  if (hit(j) && inFilters(j)) return;
+  filter = matchFilter = null; q = ''; $('#q').value = '';
 }
 function goTo(j) {
   opened.add(j.id); reveal(j); render();
@@ -271,7 +284,7 @@ function view(j) {
   const n = isOpen(j) && j.nextStep, start = isDay(j.applied) ? j.applied : j.added;
   return h('article', { id: j.id },
     h('div', { class: 'line' },
-      h('div', {}, h('h3', {}, lit(j.title)), h('p', { class: 'org' }, lit([j.company, j.location].filter(Boolean).join(', ')))),
+      h('div', {}, h('h3', {}, lit(j.title)), h('p', { class: 'org' }, lit([j.company, j.location].filter(Boolean).join(', '))), matchPicker(j)),
       h('div', { class: 'when' }, isDay(j.applied) ? 'Applied ' + day(j.applied) : isDay(j.added) ? 'Added ' + day(j.added) : '',
         lastActive(j) > (start || '') && h('span', {}, 'Updated ' + ago(idle(j)))),
       h('div', { class: 'tools' },
@@ -287,9 +300,22 @@ function view(j) {
     open && details(j));
 }
 
+// The rating on each row, which can be changed right there.
+function matchPicker(j) {
+  const now = j.match || '', id = 'match-' + j.id;
+  const el = h('select', { id, class: 'match', 'data-is': now, 'aria-label': 'Match for ' + nameOf(j), title: j.matchWhy || null, onchange: () => {
+    const picked = el.value;
+    change(() => find('job/' + j.id).match = picked);
+    undoable('Rating changed');
+    document.getElementById(id)?.focus();
+  } }, withCurrent(MATCHES, now).map(([val, text]) => h('option', { value: val }, text)));
+  el.value = now;
+  return el;
+}
+
 function details(j) {
   const link = /^https?:\/\//i.test(j.link || '') ? h('a', { href: j.link, target: '_blank', rel: 'noopener noreferrer' }, 'Open the posting') : j.link;
-  const facts = [['Posting', j.link, link], ['Pay', j.pay], ['Resume used', j.resume, resumes.find(r => r.id === j.resume)?.name], ['Where I found it', j.source], ['Contact', j.contact]].filter(f => f[1]);
+  const facts = [['Why this match', j.matchWhy], ['Posting', j.link, link], ['Pay', j.pay], ['Resume used', j.resume, resumes.find(r => r.id === j.resume)?.name], ['Where I found it', j.source], ['Contact', j.contact]].filter(f => f[1]);
   return h('div', { class: 'info' },
     h('div', {}, h('h4', {}, 'Updates'),
       j.updates.length ? h('ol', { class: 'past' }, [...j.updates].reverse().map(u => {
@@ -416,6 +442,7 @@ function saveJob(key, d) {
   const date = status === 'Applied' && applied || today();
   const id = newId(v, new Set(data.jobs.map(j => j.id)));
   if (filter !== status) filter = null;
+  if (matchFilter !== v.match) matchFilter = null;
   q = ''; $('#q').value = '';
   change(() => data.jobs.unshift({ id, company, title, status, added: today(), applied: status === 'Applied' ? date : applied, ...rest, nextStep, notes, posting,
     updates: status === 'To apply' ? [] : [{ date, status, note: '' }] }));
