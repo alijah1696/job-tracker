@@ -236,6 +236,12 @@ body[data-view=turn] .filters, body[data-view=turn] #q { display: none; }
 .ask.on .btn { margin-top: 10px; }
 .task .ask.on textarea { min-height: 76px; }
 .ask.on.bad > small { color: var(--red); margin-top: 10px; }
+.who { display: inline-flex; max-width: 100%; margin-bottom: 14px; border-radius: 22px; padding: 4px; background: #fff; }
+.who button { border: 0; border-radius: 18px; padding: 7px 16px; background: none; font-size: 15px; line-height: 22px; cursor: pointer; }
+.who button:hover { background: #e4eaf2; }
+.who button[aria-pressed=true] { background: #000; color: #fff; }
+.ask.on .who + .why { margin-top: 0; }
+.task .ask.on .btn:not(:hover) { background: #fff; }
 .new { display: inline-block; margin-left: 8px; border-radius: 12px; padding: 0 10px; background: var(--yellow); font-size: 13px; line-height: 22px; font-weight: 400; letter-spacing: 0; vertical-align: 2px; }
 .opts { display: flex; flex-wrap: wrap; gap: 8px; }
 .opts label { position: relative; cursor: pointer; }
@@ -683,6 +689,7 @@ let picked = null;         // a ticket chosen from the list, ahead of its turn
 let later = [];            // tickets put off during this visit, in the order they were put off
 let shownTicket = null;
 let handed = null;         // the last ticket handed back, to return to if that's undone
+let sent = {};             // how that ticket was before, and what was written on it
 let reply = null;          // writing to Muse about the ticket: 'help' or 'canceled'
 let dropJobs = false;      // canceling a ticket and its jobs
 let unanswered = null;     // the ticket sent without an answer
@@ -725,8 +732,11 @@ function turnSummary() {
 }
 
 function turn() {
-  for (const k of typed.keys()) { const t = ticketBy(k.split('/')[0]); if (!t || t.state === 'closed') keep(k); }
-  if (handed && ticketBy(handed)?.state === 'waiting') { picked = handed; handed = null; }
+  for (const k of typed.keys()) { const t = ticketBy(k.split('/')[0]); if (!t || t.state !== 'waiting') keep(k); }
+  if (handed && ticketBy(handed)?.state === 'waiting') {
+    if (sent.was === JSON.stringify(ticketBy(handed)) && sent.typed) keep(handed, sent.typed);   // undone, so bring back what was written
+    picked = handed; handed = null;
+  }
   const list = waiting(), it = ticketBy(picked) || list[0], finished = data.stack.filter(x => x.state !== 'waiting' && x.finished === today());
   if (shownTicket !== (it?.id ?? null)) { reply = unanswered = null; dropJobs = false; }
   const fresh = shownTicket !== (it?.id ?? null); picked = shownTicket = it?.id ?? null;
@@ -818,7 +828,7 @@ function ticket(it, list) {
       droppable.length === 1 ? `Take ${nameOf({ ...droppable[0], company: shortName(droppable[0].company) })} off my list too` : `Take these ${droppable.length} jobs off my list too`));
 
   const act = !mine ? [
-      it.questions?.some(q => q.answer) ? h('div', {}, h('h4', {}, 'Your answers'), h('ul', { class: 'said' }, it.questions.filter(q => q.answer).map(q => h('li', {}, h('small', {}, q.ask), h('p', {}, q.answer)))))
+      it.questions?.some(q => q.answer || q.muse) ? h('div', {}, h('h4', {}, 'Your answers'), h('ul', { class: 'said' }, it.questions.filter(q => q.answer || q.muse).map(q => h('li', {}, h('small', {}, q.ask), h('p', {}, q.answer || 'Muse will write this'), q.muse && (q.direction || q.answer) && h('small', {}, (q.answer ? 'Written by Muse' : 'Your direction') + (q.direction ? (q.answer ? ' from your direction: ' : ': ') + q.direction : ''))))))
         : it.reply && h('div', {}, h('h4', {}, { help: 'What you asked Muse', canceled: 'Why you canceled it' }[it.state] || 'Your answer'), h('ul', { class: 'said' }, h('li', {}, h('p', { class: 'pre' }, it.reply)))),
       h('div', { class: 'do' }, button('Open it again', () => { change(() => { const t = ticketBy(it.id); t.state = 'waiting'; delete t.finished; note(t, 'Opened it again'); }); undoable('Back in your stack'); toTicket(); }, 'primary'),
         list.length > 0 && button('Back to your stack', () => { picked = null; render(); toTicket(); }))]
@@ -881,8 +891,11 @@ function rail(it, log, jobs, stopped, moved) {
 }
 
 // Several questions on one ticket. One is open at a time, and picking an answer opens the next one.
-const answersTo = it => ({ ...Object.fromEntries(it.questions.map(q => [q.id, q.answer || ''])), ...typed.get(it.id) });
-const unansweredIn = it => { const now = answersTo(it); return it.questions.filter(q => !q.optional && !now[q.id]?.trim()); };
+// A written question can be left to Muse. What's in the box is then a direction for it, and can be empty.
+const byMuse = id => id + '/muse';
+const answersTo = it => ({ ...Object.fromEntries(it.questions.flatMap(q => [[q.id, q.answer || (q.muse && q.direction) || ''], [byMuse(q.id), !!q.muse && !q.answer]])), ...typed.get(it.id) });
+const filled = (now, q) => !!now[byMuse(q.id)] || !!now[q.id]?.trim();
+const unansweredIn = it => { const now = answersTo(it); return it.questions.filter(q => !q.optional && !filled(now, q)); };
 function tally(it) {
   const needed = it.questions.filter(q => !q.optional).length, left = unansweredIn(it).length;
   return left ? `${needed - left} of ${needed} answered` : 'All answered';
@@ -895,20 +908,22 @@ function goToQuestion(it, q) {
 }
 function nextQuestion(it, q) {
   const all = it.questions, i = all.indexOf(q), now = answersTo(it);
-  goToQuestion(it, [...all.slice(i + 1), ...all.slice(0, i)].find(x => !now[x.id]?.trim() && (!x.optional || all.indexOf(x) > i)));
+  goToQuestion(it, [...all.slice(i + 1), ...all.slice(0, i)].find(x => !filled(now, x) && (!x.optional || all.indexOf(x) > i)));
 }
 function question(it, q, missing) {
   if (!it.questions.some(x => x.id === openQuestion[it.id])) openQuestion[it.id] = unansweredIn(it)[0]?.id ?? null;
-  const now = answersTo(it)[q.id] || '', name = 'q-' + q.id, bad = missing && !q.optional && !now.trim(), cls = 'ask' + (bad ? ' bad' : ''), fresh = !q.answer && it.questions.some(x => x.answer) && h('span', { class: 'new' }, 'New');
-  if (openQuestion[it.id] !== q.id) return h('div', { class: cls, id: 'ask-' + q.id }, h('button', { class: 'line' + (now.trim() ? ' has' : ''), 'data-focus': 'ask ' + q.id, onclick: () => goToQuestion(it, q) },
-    h('i', { 'aria-hidden': 'true' }), h('span', {}, q.ask, fresh), now.trim() ? h('b', {}, now) : bad ? h('em', {}, 'Needs an answer') : q.optional && h('em', {}, 'Optional')));
+  const all = answersTo(it), now = all[q.id] || '', muse = all[byMuse(q.id)], done = filled(all, q), name = 'q-' + q.id, bad = missing && !q.optional && !done, cls = 'ask' + (bad ? ' bad' : ''), fresh = !q.answer && !q.muse && it.questions.some(x => x.answer || x.muse) && h('span', { class: 'new' }, 'New');
+  if (openQuestion[it.id] !== q.id) return h('div', { class: cls, id: 'ask-' + q.id }, h('button', { class: 'line' + (done ? ' has' : ''), 'data-focus': 'ask ' + q.id, onclick: () => goToQuestion(it, q) },
+    h('i', { 'aria-hidden': 'true' }), h('span', {}, q.ask, fresh), done ? h('b', {}, muse ? 'Muse writes it' : now) : bad ? h('em', {}, 'Needs an answer') : q.optional && h('em', {}, 'Optional')));
 
   const set = v => { keep(it.id, { ...typed.get(it.id), [q.id]: v }); $('.tally').textContent = tally(it); if (v.trim()) document.getElementById('ask-' + q.id).classList.remove('bad'); };
   const title = [q.ask, fresh, q.optional && h('small', {}, 'Optional')], about = q.note && h('p', { class: 'why' }, q.note), picture = q.shot && shot({ shot: q.shot, what: q.ask }), warn = bad && h('small', {}, 'This one needs an answer.');
   if (q.choices?.length) return h('fieldset', { class: cls + ' on', id: 'ask-' + q.id }, h('legend', {}, title), about, h('div', { class: 'opts' }, q.choices.map((c, i) =>
     h('label', {}, h('input', { type: 'radio', name, id: `${name}-${i}`, checked: now === c, onchange: () => set(c), onclick: e => { if (e.detail) { set(c); nextQuestion(it, q); } } }), h('span', {}, c)))), warn, picture);   // arrow keys only pick, so they can move through the choices
-  const el = h('textarea', { id: name, oninput: () => set(el.value) }); el.value = now;
-  return h('div', { class: cls + ' on', id: 'ask-' + q.id }, h('label', { for: name }, title), about, el, warn, picture, it.questions.length > 1 && h('button', { class: 'btn', onclick: () => nextQuestion(it, q) }, 'Next question'));
+  const hint = 'hint-' + q.id, el = h('textarea', { id: name, 'aria-describedby': muse ? hint : null, placeholder: muse ? 'Like “stay calm, and get a manager if I need one”' : null, oninput: () => set(el.value) }); el.value = now;
+  const leave = on => { keep(it.id, { ...typed.get(it.id), [byMuse(q.id)]: on }); render(); document.getElementById(name).focus({ preventScroll: true }); };
+  const who = h('div', { class: 'who', role: 'group', 'aria-label': 'Who writes this answer' }, [[false, 'I’ll write it'], [true, 'Let Muse write it']].map(([on, text]) => h('button', { 'aria-pressed': String(!!muse === on), onclick: () => leave(on) }, text)));
+  return h('div', { class: cls + ' on', id: 'ask-' + q.id }, h('label', { for: name }, title), about, who, muse && h('p', { class: 'why', id: hint }, 'Add a direction, or leave this empty and Muse picks what fits the job best.'), el, warn, picture, it.questions.length > 1 && h('button', { class: 'btn', onclick: () => nextQuestion(it, q) }, 'Next question'));
 }
 
 const note = (it, what) => (it.log ??= []).push({ at: clock(), who: 'You', what });
@@ -920,11 +935,17 @@ async function copy(text) {
 // Hands a ticket to Muse: addressed, needs help or canceled. It's also noted on each job it was for.
 function hand({ id }, state, text, drop = [], answers) {
   picked = reply = unanswered = null; later = later.filter(x => x !== id); handed = id; delete openQuestion[id];
+  sent = { was: JSON.stringify(ticketBy(id)), typed: typed.get(id) }; keep(id);
   change(() => {
     const it = ticketBy(id);
     if (answers) {
-      for (const q of it.questions) q.answer = (answers[q.id] || '').trim();
-      text = `Answered ${it.questions.filter(q => q.answer).length} questions`;
+      for (const q of it.questions) {
+        const said = (answers[q.id] || '').trim();
+        if (answers[byMuse(q.id)]) Object.assign(q, { answer: '', muse: true, direction: said });
+        else if (said !== q.answer) { q.answer = said; delete q.muse; delete q.direction; }   // Muse's own answer stays marked as its own until it's changed
+      }
+      const own = it.questions.filter(q => q.answer).length, left = it.questions.filter(q => q.muse && !q.answer).length, n = k => k + (k === 1 ? ' question' : ' questions');
+      text = [own && `Answered ${n(own)}`, left && `${own ? 'left' : 'Left'} ${own ? left : n(left)} for Muse to write`].filter(Boolean).join(' and ') || 'Skipped the optional questions';
     }
     const short = !answers && text && text.length <= 80;
     Object.assign(it, { state, reply: text, finished: today() });
@@ -935,7 +956,7 @@ function hand({ id }, state, text, drop = [], answers) {
       j.updates.push({ date: today(), status: j.status, note: said });
     }
     if (state !== 'done') return;
-    if (answers) { for (const q of it.questions) if (q.answer && (q.reuse ?? it.reuse)) saveAnswer(q.ask, q.answer); }
+    if (answers) { for (const q of it.questions) if (q.answer && !q.muse && (q.reuse ?? it.reuse)) saveAnswer(q.ask, q.answer); }
     else if (text && it.reuse) saveAnswer(it.ask, text);
   });
   undoable({ help: 'Sent to Muse', canceled: 'Ticket canceled' }[state] || 'Addressed');
