@@ -7,33 +7,42 @@
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Experience</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect x='1' y='2' width='9' height='3' rx='1.5' fill='%231c6548'/><rect x='5' y='6.5' width='10' height='3' rx='1.5' fill='%231c6548'/><rect x='3' y='11' width='6' height='3' rx='1.5' fill='%23ffd83d'/></svg>">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='5'/><rect x='3' y='5' width='7' height='2.4' rx='1.2' fill='%23fff'/><rect x='6' y='9' width='7' height='2.4' rx='1.2' fill='%23f5e53b'/></svg>">
 <link rel="stylesheet" href="app/shared.css">
 <style>
 /* Timeline */
-.time { background: var(--mist); overflow-x: auto; }
-.time-in { position: relative; width: calc(100% - 56px); max-width: 1124px; min-width: 820px; margin: 0 auto; }
-.year { position: absolute; top: 0; bottom: 0; border-left: 1px solid var(--line); padding: 10px 0 0 6px; font-size: 13px; color: var(--soft); }
+.time { max-width: 1400px; margin: 0 auto; padding: 0 32px; }
+.time-in { position: relative; min-width: 820px; background: var(--panel); border-radius: 28px; overflow: hidden; }
+.year { position: absolute; top: 0; bottom: 0; border-left: 1px solid var(--line); padding: 12px 0 0 8px; font-size: 13px; color: var(--soft); }
+.year:first-child { border: 0; }
 .span { position: absolute; height: 22px; padding: 0; border: 0; background: none; cursor: pointer; text-align: left; }
-.span i { position: absolute; top: 0; height: 22px; border-radius: 11px; background: var(--green); }
+.span i { position: absolute; top: 0; height: 22px; border-radius: 11px; background: var(--blue); }
 .span b { position: absolute; top: 0; line-height: 22px; font-size: 12px; font-weight: 400; white-space: nowrap; }
 .span b.in { color: #fff; }
-.span:hover i, .span:focus-visible i { background: var(--marker); box-shadow: inset 0 0 0 1px var(--green); }
-.span:hover b.in, .span:focus-visible b.in { color: var(--ink); }
-.span.dim i { background: #c3d6cb; }
+.span:hover i, .span:focus-visible i { background: var(--yellow); }
+.span:hover b.in, .span:focus-visible b.in { color: #000; }
+.span.dim i { background: rgb(255 255 255 / .75); }
 .span.dim b { color: var(--soft); }
 
-article { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 4px 28px; padding: 24px 0; border-top: 1px solid var(--line); }
-article:target h3 { background: linear-gradient(transparent 55%, var(--marker) 55%); display: inline; }
+main > section { background: var(--panel); border-radius: 28px; padding: 24px; }
+main > section + section { margin-top: 16px; }
+.sec-head { padding: 0 4px; }
+article { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 4px 28px; padding: 22px; border-radius: 20px; background: var(--card); }
+article + article { margin-top: 10px; }
+article:target { outline: 2px solid #000; outline-offset: 2px; }
+article.editing { display: block; background: #fff; }
 .when { font-size: 14px; color: var(--soft); line-height: 1.5; padding-top: 2px; }
 .when strong { display: block; color: var(--ink); font-weight: 400; }
 .summary { max-width: 70ch; margin-top: 8px; }
 .bullets { max-width: 70ch; margin: 10px 0 0; padding-left: 18px; }
 .bullets li { margin-top: 6px; }
-.bullets li::marker { color: var(--green); }
+article .btn:not(.primary, :hover), article .chips > li > * { background: #edf1f6; }
+article .chips button:hover { background: #000; }
 
 @media (max-width: 800px) {
-  article { grid-template-columns: minmax(0, 1fr); }
+  .time { padding: 0 16px; overflow-x: auto; }
+  main > section { padding: 18px 12px; }
+  article { grid-template-columns: minmax(0, 1fr); padding: 18px 16px; }
   .when strong { display: inline; margin-right: 10px; }
 }
 </style>
@@ -42,10 +51,12 @@ article:target h3 { background: linear-gradient(transparent 55%, var(--marker) 5
 <header class="bar" hidden>
   <div class="bar-in">
     <h1></h1>
-    <a class="btn" id="other" href="./" hidden>Job tracker</a>
-    <input type="search" id="q" placeholder="Search jobs, projects and skills" aria-label="Search jobs, projects and skills">
-    <span class="status" role="status"></span>
-    <button class="btn" id="undo" disabled>Undo</button>
+    <div class="pages" role="navigation" aria-label="Pages"><a id="other" href="./" hidden>Jobs</a><span aria-current="page">Experience</span></div>
+    <div class="bar-end">
+      <span class="status" role="status"></span>
+      <input type="search" id="q" placeholder="Search your experience" aria-label="Search jobs, projects and skills">
+      <button class="btn" id="undo" disabled>Undo</button>
+    </div>
   </div>
 </header>
 <div class="banner" hidden><div class="wrap"></div></div>

@@ -7,72 +7,159 @@
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Job tracker</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect x='1' y='1' width='14' height='14' rx='4' fill='%231c6548'/><path d='M4.5 8.2l2.4 2.4 4.6-5' fill='none' stroke='%23ffd83d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='5'/><circle cx='5' cy='8' r='2' fill='%23fff'/><circle cx='11' cy='8' r='2' fill='%23f5e53b'/></svg>">
 <link rel="stylesheet" href="app/shared.css">
 <style>
-/* Coming up */
-.soon { background: var(--mist); }
-.soon .wrap { padding-top: 22px; padding-bottom: 22px; }
-.soon h2, .group h2 { font-size: 22px; }
-.soon ul { list-style: none; margin-top: 8px; }
-.soon li { display: grid; grid-template-columns: 190px minmax(0, 1fr) auto; gap: 2px 24px; align-items: center; padding: 8px 0; }
-.soon li + li { border-top: 1px solid var(--line); }
-.soon .day { font-size: 14px; }
-.soon .now { font-weight: 700; }
-.soon .late { color: var(--red); }
-.soon li p span { color: var(--soft); }
-.go { border: 0; background: none; padding: 0; color: var(--green); text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-.more { margin-top: 10px; }
+/* A job's color shows how far along it is. The same colors are used on its card, its details and the calendar. */
+[data-stage] { --fill: var(--card); --on: #000; --on-soft: var(--soft); }
+[data-stage=applied] { --fill: var(--blue); --on: #fff; --on-soft: #dbe2ff; }
+[data-stage=talking] { --fill: var(--yellow); --on: #000; --on-soft: #444000; }
+[data-stage=offer] { --fill: var(--teal); --on: #fff; --on-soft: #e3f1f4; }
+[data-stage=hired] { --fill: #000; --on: #fff; --on-soft: #cfcfcf; }
+[data-stage=closed] { --fill: rgb(255 255 255 / .3); --on: #2c3440; }
 
-/* Job list */
-nav .primary { width: 100%; padding: 8px 12px; }
-.pick { display: flex; justify-content: space-between; width: calc(100% + 20px); }
-.pick span { color: var(--soft); }
-.pick[aria-pressed=true] span { color: inherit; }
-section.group + section.group { margin-top: 44px; }
-.group h2 span { color: var(--soft); font-weight: 400; margin-left: 8px; }
-article { padding: 16px 0; border-top: 1px solid var(--line); }
-.line { display: grid; grid-template-columns: minmax(0, 1fr) 140px 296px; gap: 4px 24px; align-items: start; }
-.line h3, .org, .soon p, dd { overflow-wrap: anywhere; }
-.next { grid-column: 1 / -1; font-size: 14px; }
-.when { font-size: 14px; line-height: 1.5; padding-top: 2px; }
-.when span { display: block; color: var(--soft); }
-.line .tools { gap: 6px; justify-content: flex-end; }
+.page { display: grid; grid-template-columns: minmax(0, 1fr) 372px; gap: 0 24px; align-items: start; padding-bottom: 48px; }
+.sum { grid-column: 1 / -1; max-width: 24em; font-size: clamp(28px, 3.4vw, 46px); line-height: 1.12; letter-spacing: -.045em; padding: 20px 0 30px; text-wrap: balance; }
+main { grid-column: 1; grid-row: 2; min-width: 0; }
+.side, .job { grid-column: 2; grid-row: 2; position: sticky; top: 96px; }
+.side { display: grid; gap: 16px; }
+.panel { background: var(--panel); border-radius: 28px; padding: 22px; }
+.panel h3, .group h3 { font-size: 20px; letter-spacing: -.025em; }
+.hint { color: var(--soft); font-size: 14px; }
+.link { border: 0; background: none; padding: 0; color: inherit; text-align: left; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; cursor: pointer; }
 
-.match { margin: 6px 0 0; border: 1px solid var(--line); border-radius: 4px; background: #fff; padding: 1px 4px; font-size: 13px; cursor: pointer; }
-.match[data-is=High] { background: var(--marker); border-color: var(--marker); font-weight: 700; }
-.match[data-is=Medium] { background: var(--mist); }
-.match:not([data-is=High]):not([data-is=Medium]) { color: var(--soft); }
+/* Filters */
+.filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+.filters button { display: inline-flex; align-items: center; gap: 7px; height: 40px; border: 0; border-radius: 20px; padding: 0 13px; background: var(--panel); font-size: 14px; white-space: nowrap; cursor: pointer; }
+.filters button:hover { background: #fff; }
+.filters button[aria-pressed=true] { background: #000; color: #fff; }
+.filters button span { color: var(--soft); }
+.filters button[aria-pressed=true] span { color: #cfcfcf; }
+.filters i { width: 10px; height: 10px; border-radius: 50%; background: var(--fill); box-shadow: 0 0 0 1px rgb(0 0 0 / .25); }
+.filters button[aria-pressed=true] i { box-shadow: 0 0 0 1px rgb(255 255 255 / .55); }
+.select { appearance: none; height: 40px; border: 0; border-radius: 20px; padding: 0 34px 0 14px; font-size: 14px; cursor: pointer; background: var(--panel) url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><path d='M1.5 1.5 6 6l4.5-4.5'/></svg>") no-repeat right 15px center; }
+.select:hover { background-color: #fff; }
+.filters .select { width: 124px; }
 
-/* Inside an open job */
-.info { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px 40px; margin-top: 18px; padding: 20px 24px; background: var(--mist); border-radius: 10px; }
-.info h4 { margin: 0 0 8px; font-size: 15px; }
-.info .foot { grid-column: 1 / -1; }
-.info dl { margin-top: 0; }
-.info a { color: var(--green); }
-.past { list-style: none; margin: 0; padding: 0; }
-.past > li { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; gap: 0 12px; padding: 8px 0; align-items: start; }
-.past > li:first-child { padding-top: 0; }
-.past > li + li { border-top: 1px solid var(--line); }
+/* Cards */
+.group { margin-bottom: 16px; }
+.group h3 { display: flex; gap: 10px; margin: 0 4px 14px; }
+.group h3 span { color: var(--soft); }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(236px, 1fr)); gap: 10px; }
+.card { position: relative; display: flex; flex-direction: column; min-height: 168px; padding: 18px; border-radius: 20px; background: var(--fill); color: var(--on); }
+.card .face { border: 0; background: none; padding: 0; text-align: left; cursor: pointer; font-size: 18px; line-height: 1.25; letter-spacing: -.02em; color: inherit; }
+.card .face::after { content: ''; position: absolute; inset: 0; border-radius: 20px; }
+.card .face:focus-visible { outline: none; }
+.card:has(.face:focus-visible), .card.on { outline: 2px solid #000; outline-offset: 2px; }
+.card:hover .face { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.card .has-go { padding-right: 38px; }
+.card p { font-size: 14px; line-height: 1.4; }
+.card .state { font-size: 13px; color: var(--on-soft); margin-bottom: 4px; }
+.card .role { margin-top: 6px; }
+.card .place { color: var(--on-soft); }
+.clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.card .foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: auto; padding-top: 16px; font-size: 14px; }
+.card .pay { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card .unknown { color: var(--on-soft); }
+.go { position: absolute; z-index: 1; top: 12px; right: 12px; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; background: #eef1f6; color: #000; }
+.card:not([data-stage=todo]) .go { background: #fff; }
+.card .go:hover { background: #000; color: #fff; }
+.flag { align-self: flex-start; margin-top: 10px; border-radius: 12px; padding: 2px 10px; font-size: 13px; background: #fff; color: #000; }
+.card[data-stage=todo] .flag { background: #000; color: #fff; }
+.card .flag.late { background: var(--red); color: #fff; }
+
+/* How close a match it is, as one to three bars */
+.bars { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+.bars i { display: inline-flex; align-items: flex-end; gap: 2px; height: 13px; }
+.bars b { width: 4px; border-radius: 1px; background: currentColor; opacity: .22; }
+.bars b:nth-child(1) { height: 5px; }
+.bars b:nth-child(2) { height: 9px; }
+.bars b:nth-child(3) { height: 13px; }
+.bars b.lit { opacity: 1; }
+
+/* Coming up, and the calendar */
+.side .head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 36px; margin-bottom: 12px; }
+.soon ul { list-style: none; display: grid; gap: 8px; }
+.soon li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; align-items: center; padding: 14px 14px 14px 18px; border-radius: 20px; background: var(--fill); color: var(--on); }
+.soon li :focus-visible { outline-color: currentColor; }
+.soon .day { font-size: 13px; color: var(--on-soft); }
+.soon li p { font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
+.soon .link { font-size: 16px; line-height: 1.3; margin: 2px 0; text-decoration-color: transparent; }
+.soon .link:hover { text-decoration-color: currentColor; }
+.soon .btn { color: #000; background: #fff; }
+.soon .btn:hover { background: #000; color: #fff; }
+.soon .btn.more { margin-top: 10px; }
+.cal .head .btn { width: 36px; min-height: 36px; }
+.days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; font-size: 14px; }
+.days .wk { font-size: 12px; color: var(--soft); padding-bottom: 4px; }
+.days > :not(.wk) { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; aspect-ratio: 1; border: 0; border-radius: 13px; background: rgb(255 255 255 / .34); padding: 0; color: var(--soft); }
+.days > button:not(.wk) { cursor: pointer; background: #fff; color: #000; }
+.days > button[data-stage]:not([data-stage=todo]) { background: var(--fill); color: var(--on); }
+.days > button:hover { box-shadow: inset 0 0 0 2px rgb(0 0 0 / .5); }
+.days > .now { box-shadow: inset 0 0 0 1.5px #000; }
+.days > span.now { color: #000; }
+.days > button[aria-pressed=true] { outline: 2px solid #000; outline-offset: 2px; }
+.days i { display: flex; gap: 2px; }
+.days i b { width: 5px; height: 5px; border-radius: 50%; background: var(--fill); box-shadow: 0 0 0 .5px rgb(0 0 0 / .4); }
+
+/* An open job */
+.job { max-height: calc(100vh - 112px); overflow: auto; overscroll-behavior: contain; border-radius: 28px; background: rgb(255 255 255 / .72); padding: 10px; outline: none; scrollbar-width: thin; }
+.job.enter { animation: enter .22s ease-out; }
+@keyframes enter { from { opacity: 0; transform: translateY(12px); } }
+.top-card { position: relative; border-radius: 20px; background: var(--fill); color: var(--on); padding: 20px; }
+.top-card[data-stage=todo], .top-card[data-stage=closed] { background: linear-gradient(120deg, #cfdcf3, #e9f0cf); }
+.top-card .stage { font-size: 14px; min-height: 28px; padding-right: 44px; margin: 0; }
+.top-card h3 { font-size: 25px; line-height: 1.15; letter-spacing: -.035em; margin-top: 18px; overflow-wrap: anywhere; }
+.top-card p { margin-top: 8px; overflow-wrap: anywhere; }
+.top-card .place { margin-top: 2px; font-size: 14px; color: var(--on-soft); }
+.job .close { position: absolute; top: 12px; right: 12px; background: #fff; color: #000; }
+.job .close:hover { background: #000; color: #fff; }
+.acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.acts .btn:not(.round) { flex: 1 1 auto; }
+.job .btn:not(.primary, .close, :hover) { background: #fff; box-shadow: inset 0 0 0 1px var(--line); }
+.body { padding: 22px 10px 12px; display: grid; gap: 24px; }
+.body h4 { font-size: 17px; letter-spacing: -.02em; margin-bottom: 10px; }
+.body dd, .body p { overflow-wrap: anywhere; }
+.next { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; }
+.next .day { font-size: 13px; color: var(--soft); }
+.rate { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+form select { appearance: none; padding-right: 32px; background: #fff url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><path d='M1.5 1.5 6 6l4.5-4.5'/></svg>") no-repeat right 12px center; text-overflow: ellipsis; }
+.rate .select { background-color: #fff; box-shadow: inset 0 0 0 1px var(--line); }
+.rate + p { margin-top: 10px; }
+.past { list-style: none; display: grid; }
+.past > li { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 8px; align-items: start; padding: 0 0 18px 24px; }
+.past > li::before { content: ''; position: absolute; left: 2px; top: 5px; width: 12px; height: 12px; border-radius: 50%; background: var(--fill, #fff); box-shadow: 0 0 0 1px rgb(0 0 0 / .35); }
+.past > li:not(:last-child)::after { content: ''; position: absolute; left: 7.5px; top: 22px; bottom: 0; width: 1px; background: rgb(0 0 0 / .22); }
+.past > li:last-child { padding-bottom: 0; }
 .past > li:has(form) { display: block; }
-.past time { font-size: 14px; color: var(--soft); padding-top: 1px; }
-.past strong { display: block; }
-.past p, .pre { white-space: pre-wrap; overflow-wrap: anywhere; }
-.pre { max-width: 75ch; }
-summary { cursor: pointer; font-weight: 700; margin-bottom: 8px; }
-.update { margin-top: 16px; background: var(--mist); border-radius: 10px; padding: 20px 24px; }
-.info .update { margin: 0; padding: 8px 0; }
-.empty { padding: 4vh 0; max-width: 460px; }
-.empty p { margin: 8px 0 18px; }
+.past time { color: var(--soft); margin-left: 8px; font-size: 14px; }
+.past p { font-size: 14px; margin-top: 2px; }
+.pre { white-space: pre-wrap; }
+summary { cursor: pointer; font-size: 17px; letter-spacing: -.02em; }
+summary + p { margin-top: 10px; }
+.sheet { position: relative; padding: 12px 10px; }
+.sheet > .close { top: 2px; right: 2px; }
+.sheet h3 { font-size: 25px; line-height: 1.15; letter-spacing: -.035em; padding-right: 48px; margin-bottom: 22px; overflow-wrap: anywhere; }
+.empty { padding: 40px 28px; }
+.empty p { margin: 8px 0 18px; max-width: 46ch; }
 
-@media (max-width: 800px) {
-  .soon li { grid-template-columns: minmax(0, 1fr); gap: 4px; }
-  .soon li .tools { margin-top: 4px; }
-  .line, .info { grid-template-columns: minmax(0, 1fr); }
-  .line .when { padding-top: 0; }
-  .line .tools { margin-top: 6px; flex-wrap: wrap; justify-content: flex-start; }
-  .info, .update, article.editing { padding: 16px; }
-  .pick { gap: 8px; width: auto; }
+@media (max-width: 1080px) {
+  .page { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .sum { padding: 12px 0 8px; }
+  main, .side { grid-column: 1; grid-row: auto; position: static; }
+  .side { grid-template-columns: minmax(0, 1fr) 340px; align-items: start; }
+  .job { position: fixed; inset: 0; z-index: 10; max-height: none; border-radius: 0; background: linear-gradient(112deg, #e2eaf7, #eef2f2 48%, #f4f8e3); padding: 12px max(12px, calc(50vw - 320px)) 40px; }
+  body:has(.job:not([hidden])) { overflow: hidden; }
+  body:has(.job:not([hidden])) .banner { position: fixed; inset: auto 0 0; z-index: 11; }
+}
+@media (max-width: 760px) {
+  .side { grid-template-columns: minmax(0, 1fr); }
+  .cal { display: none; }
+  .panel { padding: 18px 14px; border-radius: 24px; }
+  .filters { flex-wrap: nowrap; overflow-x: auto; margin: 0 -16px 12px; padding: 4px 16px; scrollbar-width: none; }
+  .filters > * { flex: none; }
+  .cards { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .card { min-height: 0; }
 }
 </style>
 </head>
@@ -80,15 +167,22 @@ summary { cursor: pointer; font-weight: 700; margin-bottom: 8px; }
 <header class="bar" hidden>
   <div class="bar-in">
     <h1>Job tracker</h1>
-    <a class="btn" href="experience.html">Experience</a>
-    <input type="search" id="q" placeholder="Search jobs and notes" aria-label="Search jobs and notes">
-    <span class="status" role="status"></span>
-    <button class="btn" id="undo" disabled>Undo</button>
+    <div class="pages" role="navigation" aria-label="Pages"><span aria-current="page">Jobs</span><a href="experience.html">Experience</a></div>
+    <div class="bar-end">
+      <span class="status" role="status"></span>
+      <input type="search" id="q" placeholder="Search jobs and notes" aria-label="Search jobs and notes">
+      <button class="btn" id="undo" disabled>Undo</button>
+      <button class="btn primary" id="add">Add job</button>
+    </div>
   </div>
 </header>
 <div class="banner" hidden><div class="wrap"></div></div>
-<div class="soon" hidden><div class="wrap"></div></div>
-<div class="wrap cols" hidden><nav aria-label="Filter jobs"></nav><main></main></div>
+<div class="wrap page" hidden>
+  <h2 class="sum"></h2>
+  <aside class="side" aria-label="Schedule"><section class="panel soon"></section><section class="panel cal"></section></aside>
+  <main><div class="filters"></div><div class="list"></div></main>
+  <section class="job" aria-label="Job details" tabindex="-1" hidden></section>
+</div>
 <div class="open" hidden></div>
 <div class="toast" role="status" hidden></div>
 
@@ -105,21 +199,21 @@ const MATCHES = [['High', 'High match'], ['Medium', 'Medium match'], ['Low', 'Lo
 let resumes = [];   // one per file in Profiles: { id, name }
 const withCurrent = (list, now) => now && !list.some(o => o[0] === now) ? [...list, [now, now]] : list;
 const statusField = { key: 'status', label: 'Status', type: 'select', options: now => withCurrent(STATUSES.map(s => [s, s]), now) };
-const nextFields = [{ key: 'nextWhat', label: 'Next step', hint: 'Like “Interview at 2 PM”' }, { key: 'nextDate', label: 'Next step date', type: 'date' }];
+const nextFields = [{ key: 'nextWhat', label: 'Next step', hint: 'Like “Interview at 2 PM”', wide: true }, { key: 'nextDate', label: 'Next step date', type: 'date' }];
 
 const JOB = [
   { key: 'title', label: 'Job title', required: true },
   { key: 'company', label: 'Company', required: true },
   { ...statusField, onlyNew: true, redraw: v => { if (v.status === 'To apply') v.applied = ''; if (v.status === 'Applied') v.applied ||= today(); } },
   { key: 'applied', label: 'Date applied', type: 'date' },
-  { key: 'match', label: 'Match', hint: 'How close it is to what I want', type: 'select', options: now => withCurrent(MATCHES, now) },
-  { key: 'matchWhy', label: 'Why this match', hint: 'Like “close by, but nights only”' },
+  { key: 'match', label: 'Match', type: 'select', options: now => withCurrent(MATCHES, now) },
+  { key: 'resume', label: 'Resume used', type: 'select', options: now => withCurrent([['', 'Not chosen yet'], ...resumes.map(r => [r.id, r.name])], now) },
+  { key: 'matchWhy', label: 'Why this match', hint: 'Like “close by, but nights only”', wide: true },
   { key: 'link', label: 'Link to the posting', wide: true },
   { key: 'location', label: 'Location' },
   { key: 'pay', label: 'Pay' },
-  { key: 'resume', label: 'Resume used', type: 'select', options: now => withCurrent([['', 'Not chosen yet'], ...resumes.map(r => [r.id, r.name])], now) },
-  { key: 'source', label: 'Where I found it', hint: 'Like Indeed or a friend' },
-  { key: 'contact', label: 'Contact', hint: 'Name, phone or email', wide: true },
+  { key: 'source', label: 'Where I found it', hint: 'Indeed, a friend' },
+  { key: 'contact', label: 'Contact', hint: 'Name or phone' },
   ...nextFields,
   { key: 'notes', label: 'Notes', type: 'text' },
   { key: 'posting', label: 'Job description', hint: 'Paste it here in case the posting gets taken down', type: 'text' },
@@ -143,9 +237,17 @@ const ago = n => n <= 0 ? 'today' : n === 1 ? 'yesterday' : n + ' days ago';
 
 /* ---------- Jobs ---------- */
 let filter = null, matchFilter = null, showAllSoon = false;
-const inFilters = j => (!filter || j.status === filter) && (matchFilter === null || (j.match || '') === matchFilter);
+let selected = null;    // the job shown in the details panel: its id, or 'new'
+let pickedDay = null;   // the day picked on the calendar
+let calMonth = null;    // the month on the calendar, like "2026-12"
+const STAGES = ['To apply', 'Applied', 'Interviewing', 'Offer', 'Hired'];
+const STAGE = { Applied: 'applied', Interviewing: 'talking', Offer: 'offer', Hired: 'hired' };   // the names the colors go by
+const stageOf = s => STAGE[s] || (CLOSED.includes(s) ? 'closed' : 'todo');
+// With no filter picked, closed jobs only show up in a search.
+const inFilters = j => (filter === null ? q || isOpen(j) : filter === 'Closed' ? !isOpen(j) : j.status === filter) && (matchFilter === null || (j.match || '') === matchFilter);
 const matchRank = j => { const i = MATCHES.findIndex(m => m[0] === (j.match || '')); return i < 0 ? MATCHES.length : i; };
-const opened = new Set();   // ids of the jobs showing their details
+const owner = key => key === 'new' ? 'new' : key.split('/')[1];   // which job a form belongs to
+const changed = d => JSON.stringify(d.value) !== d.original;
 const isOpen = j => !CLOSED.includes(j.status);
 const lastActive = j => [j.added, j.applied, ...j.updates.map(u => u.date)].filter(isDay).sort().pop() || '';
 const idle = j => lastActive(j) ? -daysUntil(lastActive(j)) : 0;
@@ -160,16 +262,17 @@ function newId(j, taken) {
 }
 function sortAll() { for (const j of data.jobs) j.updates.sort((a, b) => (a.date || '').localeCompare(b.date || '')); }
 
-// Everything with a next step, plus applications that have gone quiet. Soonest first.
+// Next steps that have a date, plus applications that have gone quiet. Soonest first.
 function comingUp() {
   const list = [];
   for (const j of data.jobs.filter(isOpen)) {
     const n = j.nextStep;
-    if (n && (n.what || n.date)) list.push({ j, what: n.what || 'Next step', date: isDay(n.date) ? n.date : '' });
-    else if (j.status === 'Applied' && idle(j) >= FOLLOW_UP_DAYS) list.push({ j, quiet: idle(j), date: today() });
+    if (n && isDay(n.date)) list.push({ j, what: n.what || 'Next step', date: n.date });
+    else if (!n?.what && j.status === 'Applied' && idle(j) >= FOLLOW_UP_DAYS) list.push({ j, quiet: idle(j), date: today() });
   }
-  return list.sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999') || (a.quiet || 0) - (b.quiet || 0));
+  return list.sort((a, b) => a.date.localeCompare(b.date) || (a.quiet || 0) - (b.quiet || 0));
 }
+const dueText = date => { const n = daysUntil(date); return n < 0 ? `${day(date)}, ${count(-n)} late` : n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : day(date, true); };
 
 /* ---------- Loading ---------- */
 async function start() {
@@ -202,12 +305,12 @@ async function load(text) {
     return problem('Couldn’t open your jobs', `Tracking/jobs.json can’t be read: ${e.message}.`, true);
   }
   $('.open').hidden = true;
-  for (const s of ['.bar', '.cols']) $(s).hidden = false;
+  for (const s of ['.bar', '.page']) $(s).hidden = false;
   banner(); render();
 }
 
 function problem(title, text, retry) {
-  for (const s of ['.bar', '.soon', '.cols']) $(s).hidden = true;
+  for (const s of ['.bar', '.page']) $(s).hidden = true;
   $('.open').hidden = false;
   $('.open').replaceChildren(h('h2', {}, title), h('p', {}, text), retry ? h('button', { class: 'btn primary', onclick: () => start() }, 'Try again') : '');
 }
@@ -216,121 +319,210 @@ let drawnOn = today();
 addEventListener('focus', () => { if (data && drawnOn !== today()) render(); });   // left open overnight
 
 /* ---------- Rendering ---------- */
+const ICONS = {
+  out: 'M6 14 14 6M7.5 6H14v6.5', close: 'M5.5 5.5l9 9M14.5 5.5l-9 9', back: 'M12 5l-5 5 5 5', ahead: 'M8 5l5 5-5 5',
+  edit: 'M4 16l.7-3.3L13 4.4a1.6 1.6 0 0 1 2.3 0l.3.3a1.6 1.6 0 0 1 0 2.3L7.3 15.3z',
+};
+function icon(name) { const s = h('span', { class: 'icon' }); s.innerHTML = `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="${ICONS[name]}"/></svg>`; return s; }
+const round = (name, label, onclick, extra) => h('button', { class: 'btn round', 'aria-label': label, title: label, onclick, ...extra }, icon(name));
+const webLink = s => /^https?:\/\//i.test(s || '') ? s : '';
+
+// The short versions that fit on a card. The details panel shows them in full.
+const shortName = s => (s || '').split(/\s+[—–/|]\s+|\s*\(/)[0] || s || '';
+const shortPlace = s => (s || '').replace(/,\s*NJ\b\s*\d{0,5}$/, '');
+const shortPay = s => /^\s*(not listed.*)?$/i.test(s || '') ? '' : s.replace(/\s*\(.*\)/, '').replace(/\.00\b/g, '').replace(/^starting at/i, 'From').replace(/-(?=\$)/, '–');
+
+function bars(match) {
+  const n = { High: 3, Medium: 2, Low: 1 }[match];
+  return n ? h('span', { class: 'bars', title: match + ' match' }, h('i', { 'aria-hidden': 'true' }, [1, 2, 3].map(i => h('b', { class: i <= n ? 'lit' : null }))), match) : null;
+}
+
+const narrow = matchMedia('(max-width: 1080px)');   // the details cover the page instead of sitting beside it
 function render() {
   drawnOn = today();
   for (const k of drafts.keys()) {   // close forms whose job or update is gone, for example after an undo
     const j = find(k);
     if (k !== 'new' && (!j || (k.startsWith('entry/') && !j.updates.some(u => entryKey(j, u) === k)))) drafts.delete(k);
   }
+  if (selected === 'new' ? !drafts.has('new') : selected && !data.jobs.some(j => j.id === selected)) selected = null;
   $('#undo').disabled = !undo.length;
-  soon();
 
-  const editing = j => [...drafts.keys()].some(k => k.split('/')[1] === j.id);
-  const shown = data.jobs.filter(j => editing(j) || (hit(j) && inFilters(j)));
-  const order = [...ORDER, ...new Set(data.jobs.map(j => j.status).filter(s => !ORDER.includes(s)))];
-  const main = [];
-  if (drafts.has('new')) main.push(jobForm('new'));
-  for (const s of order) {
-    const jobs = shown.filter(j => j.status === s).sort((a, b) => matchRank(a) - matchRank(b) || lastActive(b).localeCompare(lastActive(a)) || (a.company || '').localeCompare(b.company || ''));
-    if (jobs.length) main.push(h('section', { class: 'group' }, h('div', { class: 'sec-head' }, h('h2', {}, s, h('span', {}, jobs.length))), jobs.map(view)));
-  }
-  if (!data.jobs.length && !main.length) main.push(h('div', { class: 'empty' }, h('h2', {}, 'No jobs yet'),
-    h('p', {}, 'Add one you want to apply to, or one you already applied to.'),
-    h('button', { class: 'btn primary', onclick: addJob }, 'Add your first job')));
-  else if (!main.length) main.push(h('p', { class: 'none' }, q ? 'No jobs match your search. ' : 'No jobs here. ',
-    h('button', { class: 'btn', onclick: () => { filter = matchFilter = null; search(''); } }, 'Show all jobs')));
-  $('main').replaceChildren(...main);
+  const focused = document.activeElement?.dataset?.focus;   // drawing replaces the buttons, so put the keyboard back where it was
+  $('.sum').textContent = summary();
+  filters(); list(); soon(); calendar(); panel();
+  if (focused && !document.activeElement?.dataset?.focus) document.querySelector(`[data-focus="${CSS.escape(focused)}"]`)?.focus({ preventScroll: true });
+}
 
-  const total = s => String(data.jobs.filter(j => !s || j.status === s).length);
-  $('nav').replaceChildren(h('button', { class: 'btn primary', onclick: addJob }, 'Add job'),
-    h('fieldset', {}, h('legend', {}, 'Show'),
-      [null, ...order].map(s => h('button', { class: 'pick', 'aria-pressed': String(filter === s), onclick: () => { filter = s; render(); } }, s || 'All jobs', h('span', {}, total(s))))),
-    h('fieldset', {}, h('legend', {}, 'Match'),
-      [[null, 'Any match'], ...MATCHES].map(([m, name]) => h('button', { class: 'pick', 'aria-pressed': String(matchFilter === m), onclick: () => { matchFilter = m; render(); } }, name,
-        h('span', {}, String(data.jobs.filter(j => m === null || (j.match || '') === m).length))))));
+function summary() {
+  const n = s => data.jobs.filter(j => j.status === s).length;
+  const many = (k, one, more) => k && `${k} ${k === 1 ? one : more}`;
+  if (!data.jobs.length) return 'No jobs on the board yet.';
+  const bits = [many(n('Hired'), 'job landed', 'jobs landed'), many(n('Offer'), 'offer to answer', 'offers to answer'), many(n('Interviewing'), 'interview going', 'interviews going'),
+    many(n('Applied'), 'application out', 'applications out'), many(n('To apply'), 'job to apply to', 'jobs to apply to')].filter(Boolean);
+  return bits.length ? bits.slice(0, 2).join(', ') + '.' : 'Nothing open right now.';
+}
+
+function filters() {
+  const extra = [...new Set(data.jobs.map(j => j.status))].filter(s => !STATUSES.includes(s));   // statuses typed into the file by hand
+  const total = s => data.jobs.filter(j => s === null ? isOpen(j) : s === 'Closed' ? !isOpen(j) : j.status === s).length;
+  const match = h('select', { class: 'select', 'data-focus': 'match', 'aria-label': 'Show matches', onchange: () => { matchFilter = match.value === 'any' ? null : match.value; render(); } },
+    [['any', 'Any match'], ...MATCHES].map(([val, text]) => h('option', { value: val }, text)));
+  match.value = matchFilter ?? 'any';
+  $('.filters').replaceChildren(...[null, ...STAGES, ...extra, 'Closed'].map(s => h('button', { 'aria-pressed': String(filter === s), 'data-focus': 'filter ' + s, onclick: () => { filter = s; render(); } },
+    s && h('i', { 'data-stage': s === 'Closed' ? 'closed' : stageOf(s) }), s || 'Open', h('span', {}, String(total(s))))), match);
+}
+
+function list() {
+  const shown = data.jobs.filter(j => hit(j) && inFilters(j));
+  const board = { 'In progress': [], 'To apply': [], Closed: [] };
+  for (const j of shown) board[!isOpen(j) ? 'Closed' : stageOf(j.status) === 'todo' ? 'To apply' : 'In progress'].push(j);
+  const groups = Object.entries(board).map(([name, jobs]) => {
+    jobs.sort((a, b) => ORDER.indexOf(a.status) - ORDER.indexOf(b.status) || matchRank(a) - matchRank(b) || lastActive(b).localeCompare(lastActive(a)) || (a.company || '').localeCompare(b.company || ''));
+    return jobs.length && h('section', { class: 'panel group' }, h('h3', {}, filter || name, h('span', {}, String(jobs.length))), h('div', { class: 'cards' }, jobs.map(card)));
+  }).filter(Boolean);
+  if (!data.jobs.length) groups.push(h('div', { class: 'panel empty' }, h('h2', {}, 'Start with one job'),
+    h('p', {}, 'Add one you want to apply to, or one you already applied to.'), h('button', { class: 'btn primary', onclick: () => addJob() }, 'Add your first job')));
+  else if (!groups.length) groups.push(h('div', { class: 'panel empty' }, h('h2', {}, q ? 'No jobs match your search' : 'No jobs here yet'),
+    h('p', {}, q ? 'Try a company, a street or a word from your notes.' : 'Jobs move here when their status changes.'),
+    h('button', { class: 'btn primary', onclick: () => { filter = matchFilter = null; search(''); } }, 'Show all open jobs')));
+  $('.list').replaceChildren(...groups);
+}
+
+function card(j) {
+  const n = isOpen(j) && j.nextStep, link = webLink(j.link), unsaved = [...drafts].some(([k, d]) => owner(k) === j.id && j.id !== selected && changed(d));
+  return h('article', { class: 'card' + (selected === j.id ? ' on' : ''), 'data-stage': stageOf(j.status) },
+    j.status !== 'To apply' && h('p', { class: 'state' }, j.status),
+    h('button', { class: 'face' + (link ? ' has-go' : ''), id: 'card-' + j.id, 'data-focus': 'card ' + j.id, 'aria-label': 'Details of ' + nameOf(j), onclick: () => openJob(j.id) }, h('span', { class: 'clamp' }, lit(shortName(j.company)))),
+    link && h('a', { class: 'go', href: link, target: '_blank', rel: 'noopener noreferrer', 'aria-label': 'Open the posting for ' + nameOf(j), title: 'Open the posting' }, icon('out')),
+    h('p', { class: 'role clamp' }, lit(j.title)),
+    j.location && h('p', { class: 'place clamp' }, lit(shortPlace(j.location))),
+    unsaved ? h('p', { class: 'flag' }, 'Unsaved edit') : n && isDay(n.date) && h('p', { class: 'flag' + (daysUntil(n.date) < 0 ? ' late' : '') }, dueText(n.date)),
+    h('div', { class: 'foot' }, shortPay(j.pay) ? h('span', { class: 'pay' }, lit(shortPay(j.pay))) : h('span', { class: 'unknown' }, 'Pay not listed'), bars(j.match)));
 }
 
 function soon() {
-  const all = comingUp(), list = showAllSoon ? all : all.slice(0, 5);
-  $('.soon').hidden = !all.length;
-  $('.soon .wrap').replaceChildren(h('h2', {}, 'Coming up'), h('ul', {}, list.map(({ j, what, date, quiet }) => {
-    const n = date && daysUntil(date);
-    const label = quiet ? 'Follow up?' : !date ? 'No date set' : n < 0 ? `${day(date)}, ${count(-n)} late` : n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : day(date, true);
-    const tone = quiet || !date || n > 1 ? '' : n < 0 ? ' now late' : ' now';
-    return h('li', {},
-      h('span', { class: 'day' + tone }, label),
-      h('p', {}, quiet ? `Nothing new in ${count(quiet)}` : what, h('span', {}, ' for '), h('button', { class: 'go', onclick: () => goTo(j) }, nameOf(j))),
-      h('div', { class: 'tools' },
-        quiet
-          ? h('button', { class: 'btn', 'aria-label': `I followed up on ${nameOf(j)}`, onclick: () => quick(j, { note: 'Followed up' }, 'Marked as followed up') }, 'I followed up')
-          : h('button', { class: 'btn', 'aria-label': `Done: ${what}, ${nameOf(j)}`, onclick: () => quick(j, { note: 'Done: ' + what, clear: true }, 'Marked as done') }, 'Done'),
-        h('button', { class: 'btn', 'aria-label': 'Add update to ' + nameOf(j), onclick: () => addUpdate(j) }, 'Add update')));
-  })), all.length > 5 ? h('button', { class: 'btn more', onclick: () => { showAllSoon = !showAllSoon; render(); } }, showAllSoon ? 'Show fewer' : `Show all ${all.length}`) : '');
+  const all = comingUp(), shown = showAllSoon ? all : all.slice(0, 4);
+  const opener = j => h('div', {}, h('button', { class: 'link', 'data-focus': 'soon ' + j.id, 'aria-label': 'Details of ' + nameOf(j), onclick: () => openJob(j.id) }, shortName(j.company)));
+  const item = ({ j, what, date, quiet }) => h('li', { 'data-stage': stageOf(j.status) },
+    h('div', {}, h('span', { class: 'day' }, quiet ? 'Follow up?' : dueText(date)), opener(j), h('p', {}, quiet ? `Nothing new in ${count(quiet)}` : what)),
+    quiet ? h('button', { class: 'btn', 'aria-label': `I followed up on ${nameOf(j)}`, onclick: () => quick(j, { note: 'Followed up' }, 'Marked as followed up') }, 'I did')
+      : h('button', { class: 'btn', 'aria-label': `Done: ${what}, ${nameOf(j)}`, onclick: () => quick(j, { note: 'Done: ' + what, clear: true }, 'Marked as done') }, 'Done'));
+
+  if (pickedDay) {   // one day from the calendar
+    const planned = all.filter(x => !x.quiet && x.date === pickedDay);
+    const past = data.jobs.flatMap(j => j.updates.filter(u => u.date === pickedDay && stageOf(u.status) !== 'todo').map(u => ({ j, u })));
+    $('.soon').replaceChildren(h('div', { class: 'head' }, h('h3', {}, day(pickedDay, true)), h('button', { class: 'btn', onclick: () => { pickedDay = null; render(); } }, 'Back')),
+      planned.length || past.length ? h('ul', {}, planned.map(item), past.map(({ j, u }) => h('li', { 'data-stage': stageOf(u.status) },
+        h('div', {}, h('span', { class: 'day' }, u.status), opener(j), u.note && h('p', { class: 'clamp' }, u.note)))))
+        : h('p', { class: 'hint' }, 'Nothing on this day.'));
+    return;
+  }
+  $('.soon').replaceChildren(h('div', { class: 'head' }, h('h3', {}, 'Coming up')),
+    all.length ? h('ul', {}, shown.map(item)) : h('p', { class: 'hint' }, 'Nothing scheduled. Give a job’s next step a date and it shows up here.'),
+    all.length > 4 ? h('button', { class: 'btn more', 'data-focus': 'more', onclick: () => { showAllSoon = !showAllSoon; render(); } }, showAllSoon ? 'Show fewer' : `Show all ${all.length}`) : '');
 }
 
-// Make sure a job isn't hidden by the search or filter.
-function reveal(j) {
-  if (hit(j) && inFilters(j)) return;
-  filter = matchFilter = null; q = ''; $('#q').value = '';
-}
-function goTo(j) {
-  opened.add(j.id); reveal(j); render();
-  document.getElementById(j.id)?.scrollIntoView();
-}
-
-function view(j) {
-  if (drafts.has('job/' + j.id)) return jobForm('job/' + j.id);
-  const open = opened.has(j.id) || j.updates.some(u => drafts.has(entryKey(j, u)));
-  const n = isOpen(j) && j.nextStep, start = isDay(j.applied) ? j.applied : j.added;
-  return h('article', { id: j.id },
-    h('div', { class: 'line' },
-      h('div', {}, h('h3', {}, lit(j.title)), h('p', { class: 'org' }, lit([j.company, j.location].filter(Boolean).join(', '))), matchPicker(j)),
-      h('div', { class: 'when' }, isDay(j.applied) ? 'Applied ' + day(j.applied) : isDay(j.added) ? 'Added ' + day(j.added) : '',
-        lastActive(j) > (start || '') && h('span', {}, 'Updated ' + ago(idle(j)))),
-      h('div', { class: 'tools' },
-        j.status === 'To apply' && h('button', { class: 'btn', 'aria-label': 'Mark applied: ' + nameOf(j), onclick: () => quick(j, { status: 'Applied', clear: true }, 'Marked as applied') }, 'Mark applied'),
-        h('button', { class: 'btn', 'aria-label': 'Add update to ' + nameOf(j), onclick: () => addUpdate(j) }, 'Add update'),
-        h('button', { class: 'btn', 'aria-expanded': String(open), 'aria-label': 'Details of ' + nameOf(j), onclick: () => {
-          if (!opened.delete(j.id)) opened.add(j.id);
-          render();
-          document.getElementById(j.id)?.querySelector('[aria-expanded]')?.focus();
-        } }, open ? 'Hide' : 'Details')),
-      n && (n.what || n.date) && h('p', { class: 'next' }, h('b', {}, 'Next: '), lit(n.what || 'Next step'), n.date ? `, ${day(n.date, true)}` : '')),
-    drafts.has('update/' + j.id) && h('div', { class: 'update' }, form('update/' + j.id, UPDATE, saveUpdate, 'Save update')),
-    open && details(j));
+// Days with a next step are filled in. Dots mark days something happened.
+const RANK = ['closed', 'todo', 'applied', 'talking', 'offer', 'hired'];
+const furthest = list => list.map(stageOf).sort((a, b) => RANK.indexOf(b) - RANK.indexOf(a));
+const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+function calendar() {
+  calMonth ||= today().slice(0, 7);
+  const [y, m] = calMonth.split('-').map(Number), first = new Date(Date.UTC(y, m - 1, 1)).getUTCDay(), last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const move = by => { calMonth = new Date(Date.UTC(y, m - 1 + by, 1)).toISOString().slice(0, 7); render(); };
+  const cell = d => {
+    const date = `${calMonth}-${String(d).padStart(2, '0')}`, now = date === today() ? 'now' : null;
+    const planned = data.jobs.filter(j => isOpen(j) && j.nextStep?.date === date);
+    const past = data.jobs.flatMap(j => j.updates.filter(u => u.date === date && stageOf(u.status) !== 'todo').map(u => u.status));
+    if (!planned.length && !past.length) return h('span', { class: now }, String(d));
+    const label = `${day(date, true)}: ` + [planned.length && `${planned.length} planned`, past.length && `${past.length} ${past.length === 1 ? 'update' : 'updates'}`].filter(Boolean).join(', ');
+    return h('button', { class: now, 'data-focus': 'day ' + date, 'data-stage': planned.length ? furthest(planned.map(j => j.status))[0] : null, 'aria-pressed': String(pickedDay === date), 'aria-label': label, title: label,
+      onclick: () => { pickedDay = pickedDay === date ? null : date; render(); } }, String(d),
+      !planned.length && h('i', {}, furthest(past).slice(0, 3).map(s => h('b', { 'data-stage': s }))));
+  };
+  $('.cal').replaceChildren(h('div', { class: 'head' }, h('h3', {}, MONTH_NAMES[m - 1] + (y === +today().slice(0, 4) ? '' : ' ' + y)),
+      h('div', { class: 'tools' }, round('back', 'Earlier month', () => move(-1), { 'data-focus': 'back' }), round('ahead', 'Later month', () => move(1), { 'data-focus': 'ahead' }))),
+    h('div', { class: 'days' }, ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map(d => h('span', { class: 'wk' }, d)),
+      Array.from({ length: last }, (_, i) => { const c = cell(i + 1); if (!i) c.style.gridColumnStart = first + 1; return c; })));
 }
 
-// The rating on each row, which can be changed right there.
+/* ---------- The details panel ---------- */
+let shownJob = null;
+function openJob(id) {
+  if (narrow.matches && !selected) history.pushState({ job: true }, '');   // so a phone's Back button closes it
+  for (const [k, d] of drafts) if (owner(k) !== id && !changed(d)) drafts.delete(k);
+  selected = id; render();
+  $('.job').focus({ preventScroll: true });
+}
+function closeJob() {
+  if (!selected) return;
+  const was = selected, kept = [...drafts].some(([k, d]) => owner(k) === was && changed(d));
+  for (const [k, d] of drafts) if (!changed(d)) drafts.delete(k);
+  selected = null;
+  if (history.state?.job) history.back();
+  render();
+  document.getElementById(was === 'new' ? 'add' : 'card-' + was)?.focus({ preventScroll: true });
+  if (kept) toast('That edit isn’t saved yet', 'Go back to it', () => openJob(was));
+}
+addEventListener('popstate', () => closeJob());
+addEventListener('keydown', e => { if (e.key === 'Escape' && selected && e.target.id !== 'q') closeJob(); });
+narrow.addEventListener('change', () => data && render());
+$('#add').addEventListener('click', () => addJob());
+
+function panel() {
+  const box = $('.job'), j = data.jobs.find(j => j.id === selected), fresh = shownJob !== selected, covers = !!selected && narrow.matches;
+  box.hidden = !selected;
+  $('.side').hidden = !!selected && !narrow.matches;
+  for (const s of ['.bar', '.side', 'main']) $(s).inert = covers;
+  $('#add').textContent = selected !== 'new' && drafts.has('new') && changed(drafts.get('new')) ? 'Finish adding' : 'Add job';
+  shownJob = selected;
+  if (!selected) return box.replaceChildren();
+  const close = round('close', 'Close', () => closeJob(), { class: 'btn round close' }), key = [...drafts.keys()].find(k => owner(k) === selected && !k.startsWith('entry/'));
+  box.replaceChildren(!key ? details(j, close) : h('div', { class: 'sheet' },
+    h('h3', {}, key === 'new' ? 'Add a job' : key.startsWith('job/') ? 'Edit ' + shortName(j.company) : 'Update ' + shortName(j.company)), close,
+    key === 'new' ? form(key, JOB, saveJob, 'Add job')
+      : key.startsWith('job/') ? form(key, JOB.filter(f => !f.onlyNew), saveJob, 'Save', ['Delete job', removeJob])
+      : form(key, UPDATE, saveUpdate, 'Save update')));
+  if (fresh) { box.scrollTop = 0; box.classList.remove('enter'); void box.offsetWidth; box.classList.add('enter'); }
+}
+
+function details(j, close) {
+  const link = webLink(j.link), n = isOpen(j) && j.nextStep, stage = stageOf(j.status), step = n && (n.what || 'Next step');
+  const when = isDay(j.applied) && j.status !== 'To apply' ? (j.status === 'Applied' ? ' ' : ', applied ') + day(j.applied) : '';
+  const facts = [['Pay', j.pay], ['Posting', link ? '' : j.link], ['Resume', j.resume && (resumes.find(r => r.id === j.resume)?.name || j.resume)], ['Found on', j.source], ['Contact', j.contact]].filter(f => f[1]);
+  return h('div', {},
+    h('div', { class: 'top-card', 'data-stage': stage }, h('p', { class: 'stage' }, j.status + when),
+      h('h3', {}, lit(j.company)), h('p', {}, lit(j.title)), j.location && h('p', { class: 'place' }, lit(j.location)), close),
+    h('div', { class: 'acts' },
+      link && h('a', { class: 'btn' + (stage === 'todo' ? ' primary' : ''), href: link, target: '_blank', rel: 'noopener noreferrer' }, 'Open posting'),
+      j.status === 'To apply' && h('button', { class: 'btn', 'data-focus': 'apply', 'aria-label': 'Mark applied: ' + nameOf(j), onclick: () => quick(j, { status: 'Applied', clear: true }, 'Marked as applied') }, 'Mark applied'),
+      h('button', { class: 'btn' + (stage === 'todo' ? '' : ' primary'), 'data-focus': 'update', 'aria-label': 'Add update to ' + nameOf(j), onclick: () => addUpdate(j) }, 'Add update'),
+      round('edit', 'Edit ' + nameOf(j), () => begin('job/' + j.id, toForm(j)), { 'data-focus': 'edit' })),
+    h('div', { class: 'body' },
+      n && (n.what || n.date) && h('section', {}, h('h4', {}, 'Next step'), h('div', { class: 'next' },
+        h('div', {}, h('p', {}, lit(step)), h('p', { class: 'day' }, isDay(n.date) ? dueText(n.date) : 'No date set')),
+        h('button', { class: 'btn', 'aria-label': `Done: ${step}, ${nameOf(j)}`, onclick: () => quick(j, { note: 'Done: ' + step, clear: true }, 'Marked as done') }, 'Done'))),
+      h('section', {}, h('h4', {}, 'Match'), h('div', { class: 'rate' }, matchPicker(j)), j.matchWhy && h('p', {}, lit(j.matchWhy))),
+      facts.length > 0 && h('section', {}, h('h4', {}, 'About this job'), h('dl', {}, facts.map(([name, text]) => h('div', {}, h('dt', {}, name), h('dd', {}, lit(text)))))),
+      h('section', {}, h('h4', {}, 'Updates'), j.updates.length ? h('ol', { class: 'past' }, [...j.updates].reverse().map(u => {
+        const key = entryKey(j, u);
+        return drafts.has(key) ? h('li', {}, form(key, ENTRY, saveEntry, 'Save', ['Delete update', removeEntry]))
+          : h('li', { 'data-stage': stageOf(u.status) }, h('div', {}, lit(u.status), h('time', { datetime: u.date }, day(u.date)), u.note && h('p', { class: 'pre' }, lit(u.note))),
+            round('edit', `Edit update from ${day(u.date)}`, () => begin(key, { ...u })));
+      })) : h('p', { class: 'hint' }, 'Nothing yet. Choose “Add update” when something happens.')),
+      j.notes && h('section', {}, h('h4', {}, 'Notes'), h('p', { class: 'pre' }, lit(j.notes))),
+      j.posting && h('details', { open: !!q && j.posting.toLowerCase().includes(q.toLowerCase()) }, h('summary', {}, 'Job description'), h('p', { class: 'pre' }, lit(j.posting)))));
+}
+
 function matchPicker(j) {
-  const now = j.match || '', id = 'match-' + j.id;
-  const el = h('select', { id, class: 'match', 'data-is': now, 'aria-label': 'Match for ' + nameOf(j), title: j.matchWhy || null, onchange: () => {
+  const now = j.match || '';
+  const el = h('select', { id: 'match-' + j.id, class: 'select', 'data-focus': 'rate', 'aria-label': 'Match for ' + nameOf(j), onchange: () => {
     const picked = el.value;
     change(() => find('job/' + j.id).match = picked);
     undoable('Rating changed');
-    document.getElementById(id)?.focus();
   } }, withCurrent(MATCHES, now).map(([val, text]) => h('option', { value: val }, text)));
   el.value = now;
   return el;
-}
-
-function details(j) {
-  const link = /^https?:\/\//i.test(j.link || '') ? h('a', { href: j.link, target: '_blank', rel: 'noopener noreferrer' }, 'Open the posting') : j.link;
-  const facts = [['Why this match', j.matchWhy], ['Posting', j.link, link], ['Pay', j.pay], ['Resume used', j.resume, resumes.find(r => r.id === j.resume)?.name], ['Where I found it', j.source], ['Contact', j.contact]].filter(f => f[1]);
-  return h('div', { class: 'info' },
-    h('div', {}, h('h4', {}, 'Updates'),
-      j.updates.length ? h('ol', { class: 'past' }, [...j.updates].reverse().map(u => {
-        const key = entryKey(j, u);
-        return drafts.has(key) ? h('li', {}, h('div', { class: 'update' }, form(key, ENTRY, saveEntry, 'Save', ['Delete update', removeEntry])))
-          : h('li', {}, h('time', { datetime: u.date }, day(u.date)), h('div', {}, h('strong', {}, lit(u.status)), u.note && h('p', {}, lit(u.note))),
-            h('button', { class: 'btn', 'aria-label': `Edit update from ${day(u.date)}`, onclick: () => begin(key, { ...u }) }, 'Edit'));
-      })) : h('p', { class: 'when' }, 'Nothing yet. Use “Add update” when something happens.')),
-    h('div', {}, h('h4', {}, 'About this job'),
-      facts.length || j.notes
-        ? h('dl', {}, facts.map(([name, text, shown]) => h('div', {}, h('dt', {}, name), h('dd', {}, shown || lit(text)))),
-          j.notes && h('div', {}, h('dt', {}, 'Notes'), h('dd', { class: 'pre' }, lit(j.notes))))
-        : h('p', { class: 'when' }, 'No details added.')),
-    j.posting && h('details', { class: 'foot', open: !!q && j.posting.toLowerCase().includes(q.toLowerCase()) }, h('summary', {}, 'Job description'), h('p', { class: 'pre' }, lit(j.posting))),
-    h('div', { class: 'foot' }, h('button', { class: 'btn', 'aria-label': 'Edit ' + nameOf(j), onclick: () => begin('job/' + j.id, toForm(j)) }, 'Edit job')));
 }
 
 /* ---------- Forms ---------- */
@@ -338,24 +530,17 @@ const toForm = j => ({ ...Object.fromEntries(JOB.map(f => [f.key, j[f.key] ?? ''
 const toNext = v => v.nextWhat || v.nextDate ? { date: v.nextDate, what: v.nextWhat } : null;
 
 function begin(key, value) {
+  const id = owner(key);
   if (!drafts.has(key)) drafts.set(key, { value, original: JSON.stringify(value) });
-  render();
+  if (selected !== id) openJob(id); else render();
   const f = document.querySelector(`form[data-key="${CSS.escape(key)}"]`);
   if (!f) return;
-  (key === 'new' ? f.closest('article') : f).scrollIntoView({ block: key === 'new' ? 'start' : 'nearest' });
+  if (key.startsWith('entry/')) f.scrollIntoView({ block: 'nearest' }); else $('.job').scrollTop = 0;
   f.querySelector(key.startsWith('update/') ? 'textarea' : 'input, select, textarea').focus({ preventScroll: true });
 }
 function addJob() { begin('new', { ...toForm({}), status: 'To apply' }); }
 function addUpdate(j) {
-  reveal(j);
-  drafts.delete('job/' + j.id);
   begin('update/' + j.id, { status: j.status, date: today(), note: '', nextWhat: j.nextStep?.what || '', nextDate: j.nextStep?.date || '' });
-}
-
-function jobForm(key) {
-  const fresh = key === 'new';
-  return h('article', { class: 'editing', id: fresh ? null : key.slice(4) },
-    form(key, JOB.filter(f => fresh || !f.onlyNew), saveJob, fresh ? 'Add job' : 'Save', !fresh && ['Delete job', removeJob]));
 }
 
 function form(key, fields, save, label, extra) {
@@ -379,9 +564,9 @@ function field(f, d, key) {
   const v = d.value, id = slug(key + ' ' + f.key), set = () => v[f.key] = el.value;
   const el = f.type === 'select'
     ? h('select', { id, onchange: () => { set(); if (f.redraw) { f.redraw(v); render(); document.getElementById(id).focus(); } } }, f.options(v[f.key]).map(([val, text]) => h('option', { value: val }, text)))
-    : h(f.type === 'text' ? 'textarea' : 'input', { id, type: f.type === 'text' ? null : f.type || 'text', rows: f.type === 'text' ? 3 : null, 'aria-invalid': d.bad === f.key ? 'true' : null, oninput: set });
+    : h(f.type === 'text' ? 'textarea' : 'input', { id, type: f.type === 'text' ? null : f.type || 'text', rows: f.type === 'text' ? 3 : null, placeholder: f.hint, 'aria-invalid': d.bad === f.key ? 'true' : null, oninput: set });
   el.value = v[f.key] ?? '';
-  return h('div', { class: 'f' + (f.wide || f.type === 'text' ? ' wide' : '') }, h('label', { for: id }, f.label, f.hint && h('small', {}, '  ' + f.hint)), el);
+  return h('div', { class: 'f' + (f.wide || f.type === 'text' ? ' wide' : '') }, h('label', { for: id }, f.label), el);
 }
 
 function fail(key, msg, bad) {
@@ -391,8 +576,9 @@ function fail(key, msg, bad) {
 }
 function cancel(key) {
   const d = drafts.get(key);
-  drafts.delete(key); render();
-  if (JSON.stringify(d.value) !== d.original) toast('Edit discarded', 'Bring it back', () => { drafts.set(key, d); render(); });
+  drafts.delete(key);
+  if (key === 'new') closeJob(); else render();
+  if (changed(d)) toast('Edit discarded', 'Bring it back', () => { drafts.set(key, d); openJob(owner(key)); });
 }
 
 /* ---------- Changing jobs ---------- */
@@ -404,7 +590,6 @@ function undoable(text) { const mark = undo.length; toast(text, 'Undo', () => un
 
 // One-click changes: mark applied, done, I followed up.
 function quick({ id }, { status, note = '', clear }, text) {
-  if (filter && status && status !== filter) filter = null;
   change(() => {
     const j = find('job/' + id);
     setStatus(j, status || j.status, today());
@@ -443,6 +628,7 @@ function saveJob(key, d) {
   const id = newId(v, new Set(data.jobs.map(j => j.id)));
   if (filter !== status) filter = null;
   if (matchFilter !== v.match) matchFilter = null;
+  selected = id;
   q = ''; $('#q').value = '';
   change(() => data.jobs.unshift({ id, company, title, status, added: today(), applied: status === 'Applied' ? date : applied, ...rest, nextStep, notes, posting,
     updates: status === 'To apply' ? [] : [{ date, status, note: '' }] }));
@@ -453,7 +639,6 @@ function saveUpdate(key, d) {
   const v = d.value, j = find(key), nextStep = toNext(v), moved = v.status !== j.status;
   if (!moved && !v.note && JSON.stringify(toNext(toForm(j))) === JSON.stringify(nextStep)) return fail(key, 'Change the status, write what happened, or set a next step.', 'note');
   drafts.delete(key);
-  if (moved) filter = null;
   change(() => {
     const date = v.date || today();
     setStatus(j, v.status, date);
@@ -466,7 +651,6 @@ function saveUpdate(key, d) {
 // Correcting or deleting the newest update also corrects the job's status.
 function changeEntry(key, fn) {
   const j = find(key), i = j.updates.findIndex(u => entryKey(j, u) === key);
-  opened.add(j.id);
   change(() => {
     const newest = i === j.updates.length - 1 && j.updates[i].status === j.status;
     fn(j.updates, i);
@@ -485,7 +669,7 @@ function removeEntry(key) { changeEntry(key, (list, i) => list.splice(i, 1)); un
 
 function removeJob(key) {
   const j = find(key);
-  drafts.delete(key);
+  drafts.delete(key); closeJob();
   change(() => data.jobs = data.jobs.filter(x => x.id !== j.id));
   undoable('Deleted ' + nameOf(j));
 }
