@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src data:; connect-src https://api.github.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src data: blob:; connect-src https://api.github.com; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -143,11 +143,112 @@ summary + p { margin-top: 10px; }
 .empty { padding: 40px 28px; }
 .empty p { margin: 8px 0 18px; max-width: 46ch; }
 
+/* Your turn: one card at a time from a stack, with the rest listed beside it */
+body[data-view=turn] .filters, body[data-view=turn] #q { display: none; }
+.meter { display: flex; gap: 4px; margin-bottom: 22px; }
+.meter i { flex: 1 1 0; height: 10px; border-radius: 5px; background: rgb(255 255 255 / .75); }
+.meter i.now { background: var(--blue); }
+.meter i.done { background: #000; }
+.deck { position: relative; margin-bottom: 44px; }
+.deck::before, .deck::after { content: ''; position: absolute; inset: auto 18px -13px; height: 60px; border-radius: 28px; background: rgb(255 255 255 / .62); z-index: -1; }
+.deck::after { inset: auto 38px -25px; background: rgb(255 255 255 / .42); }
+.deck[data-left='1']::before, .deck[data-left='1']::after, .deck[data-left='2']::after { display: none; }
+.task { background: #fff; border-radius: 28px; padding: 30px 32px 32px; min-height: 380px; display: flex; flex-direction: column; }
+.task.enter { animation: enter .22s ease-out; }
+.tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 26px; }
+.tag { border-radius: 14px; padding: 4px 12px; font-size: 13px; line-height: 20px; background: #edf1f6; }
+.tag.effort, .tag.state { background: #000; color: #fff; }
+.tag.where { background: var(--yellow); }
+.tag.late { background: var(--red); color: #fff; }
+.tags .no { margin-left: auto; font-size: 13px; color: var(--soft); }
+.task h3 { font-size: clamp(25px, 2.7vw, 36px); line-height: 1.14; letter-spacing: -.04em; max-width: 20em; text-wrap: balance; overflow-wrap: anywhere; outline: none; }
+.task .for { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 12px; color: var(--soft); }
+/* The ticket's timeline: what happened, your part, what happens next */
+.track { margin-top: 30px; }
+.leg { position: relative; padding: 0 0 28px 30px; }
+.leg:last-child { padding-bottom: 0; }
+.leg::before { content: ''; position: absolute; left: 0; top: 5px; width: 14px; height: 14px; border-radius: 50%; background: #000; }
+.leg.now::before { background: var(--blue); box-shadow: 0 0 0 5px rgb(35 71 230 / .16); }
+.leg.later::before { background: #fff; box-shadow: inset 0 0 0 1.5px #8a94a6; }
+.leg:not(:last-child)::after { content: ''; position: absolute; left: 6.5px; top: 26px; bottom: 2px; width: 1px; background: rgb(0 0 0 / .25); }
+.leg h4 { font-size: 17px; letter-spacing: -.02em; line-height: 24px; }
+.leg h5 { margin: 0 0 8px; font-size: 13px; font-weight: 400; color: var(--soft); }
+.leg > :not(h4) { max-width: 64ch; margin-top: 12px; }
+.leg ul { list-style: none; display: grid; gap: 12px; }
+.leg ol { padding-left: 20px; }
+.leg ol li { padding-left: 4px; margin-top: 8px; }
+.leg li { overflow-wrap: anywhere; }
+.leg small { display: block; font-size: 13px; color: var(--soft); }
+.leg > .link { font-size: 14px; }
+.ready { background: #edf1f6; border-radius: 18px; padding: 14px 16px; }
+.ready ul { gap: 8px; }
+.ready li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; }
+.task .ready .btn:not(:hover) { background: #fff; }
+.shot { display: block; width: 100%; max-width: 340px; margin-top: 8px; border: 0; border-radius: 14px; padding: 0; overflow: hidden; background: #edf1f6; box-shadow: 0 0 0 1px var(--line); cursor: zoom-in; }
+.shot img { display: block; width: 100%; height: 190px; object-fit: cover; object-position: top; }
+.viewer { border: 0; border-radius: 24px; padding: 14px; max-width: min(1200px, calc(100vw - 24px)); max-height: calc(100vh - 24px); background: #fff; cursor: zoom-out; }
+.viewer::backdrop { background: rgb(15 25 50 / .6); }
+.viewer img { display: block; max-width: 100%; max-height: calc(100vh - 120px); margin: 0 auto; border-radius: 12px; }
+.viewer p { padding: 12px 56px 2px 6px; }
+.viewer .close { position: absolute; right: 22px; bottom: 12px; background: #edf1f6; }
+.leg .f { max-width: 620px; }
+.asks { display: grid; gap: 24px; }
+.ask { border: 0; margin: 0; padding: 0; min-width: 0; }
+.ask > legend, .ask > label { display: block; padding: 0; margin-bottom: 8px; }
+.task .ask textarea { min-height: 46px; }
+.ask.bad > legend, .ask.bad > label { color: var(--red); }
+.ask.bad textarea { border-color: var(--red); }
+.tag.new { display: inline-block; margin-left: 8px; padding: 0 10px; background: var(--yellow); color: #000; }
+.opts { display: flex; flex-wrap: wrap; gap: 6px; }
+.opts label { position: relative; cursor: pointer; }
+.opts input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.opts span { display: block; border-radius: 20px; padding: 9px 16px; background: #edf1f6; font-size: 14px; line-height: 22px; }
+.opts label:hover span { background: #dde4ee; }
+.opts input:checked + span { background: #000; color: #fff; }
+.opts input:focus-visible + span { outline: 2px solid #000; outline-offset: 2px; }
+.tally { font-size: 14px; color: var(--soft); }
+.tally.err { color: var(--red); }
+.known .more { margin-top: 10px; }
+.leg .check { margin-top: 4px; }
+.task textarea, .known textarea { width: 100%; border: 1px solid #8a94a6; border-radius: 12px; background: #fff; padding: 10px 12px; min-height: 92px; line-height: 1.5; resize: vertical; display: block; field-sizing: content; }
+.task textarea::placeholder { color: #626c7c; opacity: 1; }
+.task textarea[aria-invalid=true] { border-color: var(--red); box-shadow: 0 0 0 1px var(--red); }
+.task .do { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 30px; }
+.task .do .btn, .choices .btn { min-height: 46px; border-radius: 23px; padding: 0 22px; font-size: 15px; }
+.task .btn:not(.primary, :hover) { background: #edf1f6; }
+.task .do .gap { flex: 1; }
+.task .do { scroll-margin-bottom: 32px; }
+.choices { display: flex; flex-wrap: wrap; gap: 8px; }
+.under { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+.under > :first-child:nth-last-child(1 of :not([hidden])) { grid-column: 1 / -1; }
+.upnext h4 { font-size: 13px; color: var(--soft); margin: 16px 0 6px; }
+.upnext ul, .with ul, .known ul { list-style: none; display: grid; gap: 4px; }
+.pick-item { display: block; width: 100%; border: 0; border-radius: 16px; padding: 10px 14px; background: rgb(255 255 255 / .55); text-align: left; cursor: pointer; font-size: 14px; line-height: 1.4; }
+.pick-item:hover { background: #fff; }
+.pick-item small { display: block; font-size: 13px; color: var(--soft); }
+.pick-item[aria-current] { background: var(--blue); color: #fff; }
+.pick-item[aria-current] small { color: #dbe2ff; }
+.known li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 8px 8px 14px; border-radius: 16px; background: rgb(255 255 255 / .55); font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
+.with details { margin-top: 14px; }
+.with summary { font-size: 14px; }
+.with summary + ul { margin-top: 8px; }
+.with .hint, .known .hint { margin-top: 6px; }
+.with .hint + ul, .known .hint + ul { margin-top: 12px; }
+.known li p + p { color: var(--soft); }
+.known li:has(textarea) { display: block; padding: 12px 14px; }
+.known textarea { margin: 8px 0; min-height: 60px; }
+.card[data-stage] .flag.you { background: var(--yellow); color: #000; }
+.yours { background: var(--yellow); border-radius: 20px; padding: 16px 18px; }
+.yours .btn { margin-top: 12px; }
+
 @media (max-width: 1080px) {
   .page { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .sum { padding: 12px 0 8px; }
   main, .side { grid-column: 1; grid-row: auto; position: static; }
   .side { grid-template-columns: minmax(0, 1fr) 340px; align-items: start; }
+  body[data-view=turn] :is(main, .side) { display: contents; }
+  body[data-view=turn] .upnext { order: 1; }
+  body[data-view=turn] .under { order: 2; }
   .job { position: fixed; inset: 0; z-index: 10; max-height: none; border-radius: 0; background: linear-gradient(112deg, #e2eaf7, #eef2f2 48%, #f4f8e3); padding: 12px max(12px, calc(50vw - 320px)) 40px; }
   body:has(.job:not([hidden])) { overflow: hidden; }
   body:has(.job:not([hidden])) .banner { position: fixed; inset: auto 0 0; z-index: 11; }
@@ -160,6 +261,15 @@ summary + p { margin-top: 10px; }
   .filters > * { flex: none; }
   .cards { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .card { min-height: 0; }
+  .under { grid-template-columns: minmax(0, 1fr); }
+  .task { padding: 20px 18px 18px; min-height: 0; border-radius: 24px; }
+  .tags { margin-bottom: 18px; }
+  .ready { padding: 12px; }
+  .ready li { font-size: 14px; }
+  .ready .btn { padding: 0 12px; }
+  .leg { padding-left: 26px; }
+  .task .do .btn { flex: 1 1 auto; }
+  .task .do .gap { display: none; }
 }
 </style>
 </head>
@@ -167,7 +277,7 @@ summary + p { margin-top: 10px; }
 <header class="bar" hidden>
   <div class="bar-in">
     <h1>Job tracker</h1>
-    <div class="pages" role="navigation" aria-label="Pages"><span aria-current="page">Jobs</span><a href="experience.html">Experience</a></div>
+    <div class="pages" role="navigation" aria-label="Pages"><a href="#your-turn" id="nav-turn">Your turn<span class="num" hidden></span></a><a href="#jobs" id="nav-jobs">Jobs</a><a href="experience.html">Experience</a></div>
     <div class="bar-end">
       <span class="status" role="status"></span>
       <input type="search" id="q" placeholder="Search jobs and notes" aria-label="Search jobs and notes">
@@ -179,8 +289,8 @@ summary + p { margin-top: 10px; }
 <div class="banner" hidden><div class="wrap"></div></div>
 <div class="wrap page" hidden>
   <h2 class="sum"></h2>
-  <aside class="side" aria-label="Schedule"><section class="panel soon"></section><section class="panel cal"></section></aside>
-  <main><div class="filters"></div><div class="list"></div></main>
+  <aside class="side" aria-label="More"><section class="panel soon"></section><section class="panel cal"></section><section class="panel upnext"></section></aside>
+  <main><div class="filters"></div><div class="list"></div><div class="under"><section class="panel with"></section><section class="panel known"></section></div></main>
   <section class="job" aria-label="Job details" tabindex="-1" hidden></section>
 </div>
 <div class="open" hidden></div>
@@ -255,8 +365,9 @@ const nameOf = j => `${j.title} at ${j.company}`;
 const find = key => data.jobs.find(j => j.id === key.split('/')[1]);   // forms are keyed "job/<id>", "update/<id>" or "entry/<id>/<the update>"
 const entryKey = (j, u) => `entry/${j.id}/${JSON.stringify(u)}`;
 
-function newId(j, taken) {
-  const base = slug(`${j.title || ''} ${j.company || ''}`) || 'job';
+const newId = (j, taken) => unused(`${j.title || ''} ${j.company || ''}`, taken);
+function unused(text, taken) {
+  const base = slug(text.slice(0, 80)) || 'item';
   let id = base; for (let n = 2; taken.has(id); n++) id = `${base}-${n}`;
   return id;
 }
@@ -289,17 +400,31 @@ async function webResumes() {
   return Promise.all(files.map(async f => ({ id: f.name.slice(0, -5), name: JSON.parse(fromBase64((await github('Profiles/' + f.name)).content)).name })));
 }
 
+// Fills in whatever Muse or a hand edit left out.
+tidy = d => {
+  if (!Array.isArray(d.jobs)) throw Error('the list of jobs is missing');
+  d.stack ??= []; d.answers ??= [];
+  for (const k of ['stack', 'answers']) if (!Array.isArray(d[k]) || !d[k].every(isObj)) throw Error(`“${k}” has to be a list of entries`);
+  const ids = (list, name) => { const taken = new Set(); for (const x of list) { if (!x.id || taken.has(x.id)) x.id = name(x, taken); taken.add(x.id); } };
+  ids(d.jobs, newId); ids(d.stack, (x, taken) => unused(x.ask || '', taken)); ids(d.answers, (x, taken) => unused(x.question || '', taken));
+  for (const j of d.jobs) { j.updates ??= []; j.status ||= 'To apply'; }
+  for (const x of d.stack) {
+    x.jobs = [].concat(x.jobs ?? []); x.ask ||= 'Muse needs you, but didn’t say why';
+    if (!Object.hasOwn(STATES, x.state)) x.state = 'waiting';
+    for (const k of ['choices', 'steps', 'ready', 'after', 'log']) if (x[k]) x[k] = [].concat(x[k]);
+    if (x.questions) x.questions = [].concat(x.questions).map((q, i) => ({ id: 'q' + (i + 1), ...(isObj(q) ? q : { ask: String(q) }), ...(q.choices && { choices: [].concat(q.choices) }) }));
+    if (x.log) x.log = x.log.map(e => isObj(e) ? e : { what: String(e) });
+  }
+  let no = Math.max(0, ...d.stack.map(x => +x.no || 0));
+  for (const x of d.stack) x.no = +x.no || ++no;
+  for (const a of d.answers) { a.question = String(a.question ?? ''); a.answer = String(a.answer ?? ''); }
+  return d;
+};
+
 async function load(text) {
   try {
-    const d = JSON.parse(text ?? await store.load());
-    if (!Array.isArray(d.jobs)) throw Error('the list of jobs is missing');
-    const taken = new Set();
-    for (const j of d.jobs) {   // fill in whatever a hand-edited entry leaves out
-      if (!j.id || taken.has(j.id)) j.id = newId(j, taken);
-      taken.add(j.id);
-      j.updates ??= []; j.status ||= 'To apply';
-    }
-    data = d; sortAll();
+    data = tidy(JSON.parse(text ?? await store.load()));
+    store.base = JSON.stringify(data); sortAll();
   } catch (e) {
     if (e instanceof BadKey) return connect(e.message);
     return problem('Couldn’t open your jobs', `Tracking/jobs.json can’t be read: ${e.message}.`, true);
@@ -347,9 +472,20 @@ function render() {
   if (selected === 'new' ? !drafts.has('new') : selected && !data.jobs.some(j => j.id === selected)) selected = null;
   $('#undo').disabled = !undo.length;
 
-  const focused = document.activeElement?.dataset?.focus;   // drawing replaces the buttons, so put the keyboard back where it was
-  $('.sum').textContent = summary();
-  filters(); list(); soon(); calendar(); panel();
+  document.body.dataset.view = view;
+  const left = waiting().length, num = $('#nav-turn .num');
+  num.hidden = !left; num.textContent = left;
+  for (const [id, on] of [['#nav-turn', view === 'turn'], ['#nav-jobs', view === 'jobs']]) if (on) $(id).setAttribute('aria-current', 'page'); else $(id).removeAttribute('aria-current');
+  for (const s of ['.soon', '.cal']) $(s).hidden = view === 'turn';
+  for (const s of ['.upnext', '.under']) $(s).hidden = view !== 'turn';
+
+  const was = document.activeElement, typing = was?.matches('.page input[id], .page textarea[id]') && { id: was.id, at: was.selectionStart };
+  const focused = was?.dataset?.focus;   // drawing replaces the buttons, so put the keyboard back where it was
+  $('.sum').textContent = view === 'turn' ? turnSummary() : summary();
+  if (view === 'turn') turn(); else { filters(); list(); soon(); calendar(); }
+  panel();
+  const box = typing && document.getElementById(typing.id);
+  if (box && box !== document.activeElement) { box.focus({ preventScroll: true }); if (typing.at != null) box.setSelectionRange(typing.at, typing.at); }
   if (focused && !document.activeElement?.dataset?.focus) document.querySelector(`[data-focus="${CSS.escape(focused)}"]`)?.focus({ preventScroll: true });
 }
 
@@ -396,7 +532,7 @@ function card(j) {
     link && h('a', { class: 'go', href: link, target: '_blank', rel: 'noopener noreferrer', 'aria-label': 'Open the posting for ' + nameOf(j), title: 'Open the posting' }, icon('out')),
     h('p', { class: 'role clamp' }, lit(j.title)),
     j.location && h('p', { class: 'place clamp' }, lit(shortPlace(j.location))),
-    unsaved ? h('p', { class: 'flag' }, 'Unsaved edit') : n && isDay(n.date) && h('p', { class: 'flag' + (daysUntil(n.date) < 0 ? ' late' : '') }, dueText(n.date)),
+    unsaved ? h('p', { class: 'flag' }, 'Unsaved edit') : asksFor(j).length ? h('p', { class: 'flag you' }, 'Your turn') : n && isDay(n.date) && h('p', { class: 'flag' + (daysUntil(n.date) < 0 ? ' late' : '') }, dueText(n.date)),
     h('div', { class: 'foot' }, shortPay(j.pay) ? h('span', { class: 'pay' }, lit(shortPay(j.pay))) : h('span', { class: 'unknown' }, 'Pay not listed'), bars(j.match)));
 }
 
@@ -446,7 +582,287 @@ function calendar() {
       Array.from({ length: last }, (_, i) => { const c = cell(i + 1); if (!i) c.style.gridColumnStart = first + 1; return c; })));
 }
 
+/* ---------- Your turn: a stack of tickets for what Muse can't do alone. MUSE.md says how Muse fills them in. ---------- */
+const EFFORTS = [['Quick', 'about a minute', 1], ['Medium', 'a few minutes', 4], ['Long', '10 minutes or more', 15]];   // least input first
+const NEEDS = { account: 'Make an account', check: 'Human check', question: 'Question', write: 'Write something', approve: 'Your OK', do: 'To do' };
+const STATES = { waiting: 'Your turn', done: 'Addressed', help: 'Need help', canceled: 'Canceled', closed: 'Finished' };   // done, help and canceled are with Muse
+let view = 'jobs';
+let picked = null;         // a ticket chosen from the list, ahead of its turn
+let later = [];            // tickets put off during this visit, in the order they were put off
+let shownTicket = null;
+let handed = null;         // the last ticket handed back, to return to if that's undone
+let reply = null;          // writing to Muse about the ticket: 'help' or 'canceled'
+let dropJobs = false;      // canceling a ticket and its jobs
+let unanswered = null;     // the ticket sent without an answer
+let editing = null;        // the saved answer being edited: { id, text }
+let allKnown = false;
+// Answers not sent yet, kept on this device so leaving the page doesn't lose them. A ticket with several questions has one per question.
+const typed = new Map((() => { try { return JSON.parse(localStorage.getItem(TYPED)) || []; } catch { return []; } })());
+function keep(key, value) {
+  if (value === undefined) typed.delete(key); else typed.set(key, value);
+  try { localStorage.setItem(TYPED, JSON.stringify([...typed])); } catch {}
+}
+const unfolded = new Set();   // tickets showing their whole history
+
+const ticketBy = id => data.stack.find(x => x.id === id);
+const jobsOf = it => it.jobs.map(id => data.jobs.find(j => j.id === id)).filter(Boolean);
+const isWaiting = it => it.state === 'waiting' && (!it.jobs.length || jobsOf(it).some(isOpen));
+const isBack = it => ['done', 'help', 'canceled'].includes(it.state);
+const asksFor = j => data.stack.filter(it => isWaiting(it) && it.jobs.includes(j.id));
+const effortOf = it => { const i = EFFORTS.findIndex(e => e[0].toLowerCase() === String(it.effort || '').toLowerCase()); return i < 0 ? 1 : i; };
+const wantsWords = it => !it.questions?.length && ['question', 'write'].includes(it.need) && !it.choices?.length;
+const names = a => a.length < 3 ? a.join(' and ') : `${a[0]} and ${a.length - 1} more`;
+const clock = () => { const d = new Date(); return `${today()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+function when(at) {   // "2026-12-14 15:40" or just the day
+  const m = /^(\d{4}-\d\d-\d\d)(?:[T ](\d\d?):(\d\d))?/.exec(at || '');
+  return m ? day(m[1]) + (m[2] ? `, ${m[2] % 12 || 12}:${m[3]} ${m[2] < 12 ? 'AM' : 'PM'}` : '') : at || '';
+}
+
+// Least input first. Then whatever is due within a week, then the best matches.
+function waiting() {
+  const put = it => later.indexOf(it.id), due = it => isDay(it.due) && daysUntil(it.due) <= 7 ? it.due : '9999', match = it => Math.min(MATCHES.length, ...jobsOf(it).map(matchRank));
+  return data.stack.filter(isWaiting).sort((a, b) => put(a) - put(b) || effortOf(a) - effortOf(b) || due(a).localeCompare(due(b)) || match(a) - match(b) || a.no - b.no);
+}
+
+function turnSummary() {
+  const list = waiting(), mins = list.reduce((n, it) => n + EFFORTS[effortOf(it)][2], 0);
+  if (!list.length) return 'Nothing needs you right now.';
+  return `${list.length === 1 ? '1 thing needs' : list.length + ' things need'} you, about ${mins < 2 ? 'a minute' : (mins < 10 ? mins : Math.round(mins / 5) * 5) + ' minutes'}.`;
+}
+
+function turn() {
+  for (const k of typed.keys()) { const t = ticketBy(k.split('/')[0]); if (!t || t.state === 'closed') keep(k); }
+  if (handed && ticketBy(handed)?.state === 'waiting') { picked = handed; handed = null; }
+  const list = waiting(), it = ticketBy(picked) || list[0], finished = data.stack.filter(x => x.state !== 'waiting' && x.finished === today());
+  if (shownTicket !== (it?.id ?? null)) { reply = unanswered = null; dropJobs = false; }
+  const fresh = shownTicket !== (it?.id ?? null); picked = shownTicket = it?.id ?? null;
+
+  const box = it ? ticket(it, list) : h('div', { class: 'panel empty' }, h('h2', {}, finished.length ? 'That’s the whole stack' : 'Your stack is empty'),
+    h('p', {}, finished.length ? 'Tell Muse you’re done so it can carry on.' : 'When Muse gets stuck on something only you can do, a ticket lands here.'),
+    h('button', { class: 'btn primary', onclick: () => location.hash = 'jobs' }, 'See your jobs'));
+  if (fresh && it) box.classList.add('enter');
+  const part = (x, cls) => h('i', { class: cls, style: { flexGrow: [1, 1.8, 3.2][effortOf(x)] } });   // longer for things that need more from you
+  const total = list.length + finished.length;
+  $('.list').replaceChildren(
+    total > 1 ? h('div', { class: 'meter', role: 'img', 'aria-label': `${finished.length} of ${total} done today` }, finished.map(x => part(x, 'done')), list.map(x => part(x, x === it && 'now'))) : '',
+    it ? h('div', { class: 'deck', 'data-left': String(it.state === 'waiting' ? Math.min(3, list.length) : 1) }, box) : box);
+
+  const row = (x, small) => h('li', {}, h('button', { class: 'pick-item', 'data-focus': 'ticket ' + x.id, 'aria-current': x === it ? 'true' : null, onclick: () => { picked = x.id; render(); toTicket(); } }, x.ask, small && h('small', {}, small)));
+  $('.upnext').hidden = !list.length || (list.length === 1 && list[0] === it);
+  $('.upnext').replaceChildren(h('h3', {}, 'In your stack'), ...EFFORTS.map(([name, about], i) => {
+    const some = list.filter(x => effortOf(x) === i);
+    return some.length ? h('div', {}, h('h4', {}, `${name}, ${about}${i < 2 && some.length > 1 ? ' each' : ''}`), h('ul', {}, some.map(x => row(x, names([...new Set(jobsOf(x).map(j => shortName(j.company)))]))))) : '';
+  }));
+
+  const back = data.stack.filter(isBack), closed = data.stack.filter(x => x.state === 'closed').sort((a, b) => b.no - a.no);
+  const free = data.jobs.filter(j => j.status === 'To apply' && !asksFor(j).length).length, open = $('.with details')?.open;
+  $('.with').replaceChildren(h('h3', {}, 'With Muse'),
+    h('p', { class: 'hint' }, free ? `Muse can work on ${free === 1 ? '1 job' : free + ' jobs'} without you.` : 'Muse has no jobs it can work on without you.'),
+    back.length ? h('ul', {}, back.map(x => row(x, STATES[x.state]))) : '',
+    closed.length ? h('details', { open }, h('summary', {}, `Finished tickets (${closed.length})`), h('ul', {}, closed.map(x => row(x, '')))) : '');
+
+  $('.known').hidden = !data.answers.length;
+  $('.known').replaceChildren(h('h3', {}, 'Saved answers'), h('p', { class: 'hint' }, 'Muse checks these so it doesn’t ask twice.'), h('ul', {}, (allKnown ? data.answers : data.answers.slice(-4)).map(savedAnswer)),
+    data.answers.length > 4 ? h('button', { class: 'btn more', 'data-focus': 'all answers', onclick: () => { allKnown = !allKnown; render(); } }, allKnown ? 'Show fewer' : `Show all ${data.answers.length}`) : '');
+}
+
+function savedAnswer(a) {
+  const again = () => document.querySelector(`[data-focus="${CSS.escape('answer ' + a.id)}"]`)?.focus();
+  if (editing?.id !== a.id) return h('li', {}, h('div', {}, h('p', {}, a.question), h('p', { class: 'clamp' }, a.answer)),
+    round('edit', 'Edit answer: ' + a.question, () => { editing = { id: a.id, text: a.answer }; render(); $('#saved-answer').focus(); }, { 'data-focus': 'answer ' + a.id }));
+  const el = h('textarea', { id: 'saved-answer', 'aria-label': a.question, oninput: () => editing.text = el.value });
+  el.value = editing.text;
+  const now = () => data.answers.find(x => x.id === a.id);
+  return h('li', {}, h('p', {}, a.question), el, h('div', { class: 'tools' },
+    h('button', { class: 'btn primary', onclick: () => {
+      const answer = el.value.trim();
+      if (!answer) return el.focus();
+      editing = null;
+      if (answer === a.answer) render(); else { change(() => Object.assign(now(), { answer, date: today() })); undoable('Answer changed'); }
+      again();
+    } }, 'Save'),
+    h('button', { class: 'btn', onclick: () => { editing = null; render(); again(); } }, 'Cancel'),
+    h('button', { class: 'btn danger', onclick: () => { editing = null; change(() => data.answers = data.answers.filter(x => x.id !== a.id)); undoable('Answer deleted'); } }, 'Delete')));
+}
+
+function toTicket() {
+  ($('.task h3') || $('.list button'))?.focus({ preventScroll: true });
+  if (scrollY > 200 || narrow.matches) scrollTo({ top: 0, behavior: 'instant' });
+}
+
+/* A ticket reads top to bottom: what happened, your part, what happens next. */
+function ticket(it, list) {
+  const link = webLink(it.link), mine = it.state === 'waiting', choices = !it.questions?.length && it.choices?.length ? it.choices : null, jobs = jobsOf(it), [name, about] = EFFORTS[effortOf(it)], missing = unanswered === it.id;
+  const due = mine && isDay(it.due) ? daysUntil(it.due) : null, droppable = jobs.filter(j => j.status === 'To apply');
+  const asking = mine && (reply || (wantsWords(it) && 'done'));
+  const key = it.id + (reply ? '/reply' : ''), set = mine && !reply && it.questions?.length ? it.questions : null, given = set && answersTo(it), left = set && set.filter(q => !q.optional && !given[q.id]?.trim());
+  const box = asking && h('textarea', { id: 'answer', 'aria-invalid': missing ? 'true' : null, 'aria-describedby': missing ? 'answer-err' : null, oninput: () => keep(key, box.value),
+    placeholder: { help: 'Like “it won’t take my email” or “what does this mean?”' }[reply] });
+  if (box) box.value = typed.get(key) ?? '';
+  const send = () => {
+    if (set) {
+      const now = answersTo(it), empty = set.find(q => !q.optional && !now[q.id]?.trim());
+      if (!empty) return hand(it, 'done', '', [], now);
+      unanswered = it.id; render();
+      const el = document.getElementById(`ask-${empty.id}`); el.querySelector('input, textarea').focus({ preventScroll: true }); return el.scrollIntoView({ block: 'center' });
+    }
+    const text = box ? box.value.trim() : '';
+    if (box && !text && reply !== 'canceled') { unanswered = it.id; render(); return $('#answer').focus(); }
+    hand(it, reply || 'done', text, reply === 'canceled' && dropJobs ? droppable.map(j => j.id) : []);
+  };
+  const write = kind => { reply = kind; unanswered = null; dropJobs = false; keep(it.id + '/reply'); render(); $(kind ? '#answer' : '.task h3').focus({ preventScroll: true }); if (kind) $('.task .do').scrollIntoView({ block: 'nearest' }); };
+  const putOff = () => { later = [...later.filter(x => x !== it.id), it.id]; picked = null; render(); toTicket(); };
+  const leg = (cls, title, ...kids) => h('section', { class: 'leg ' + cls }, h('h4', {}, title), ...kids);
+
+  const log = it.log || [], folded = log.length > 4 && !unfolded.has(it.id), next = (it.after || []).filter(Boolean);
+  const answerBox = () => h('div', { class: 'f' },
+    h('label', { for: 'answer' }, { help: 'What do you need help with?', canceled: 'Why? You can leave this empty.' }[reply] || 'Your answer'), box,
+    missing && h('p', { class: 'err', id: 'answer-err', role: 'alert' }, reply ? 'Say what you need so Muse can help.' : 'Write an answer to send it.'),
+    reply === 'canceled' && droppable.length > 0 && h('label', { class: 'check' }, h('input', { type: 'checkbox', id: 'drop-jobs', checked: dropJobs, onchange: e => dropJobs = e.target.checked }),
+      droppable.length === 1 ? `Take ${nameOf({ ...droppable[0], company: shortName(droppable[0].company) })} off my list too` : `Take these ${droppable.length} jobs off my list too`));
+
+  return h('article', { class: 'task' },
+    h('div', { class: 'tags' }, !mine && h('span', { class: 'tag state' }, STATES[it.state]), mine && h('span', { class: 'tag effort' }, `${name}, ${about}`), h('span', { class: 'tag' }, NEEDS[it.need] || it.need || NEEDS.do),
+      mine && it.where === 'muse' && h('span', { class: 'tag where' }, 'In Muse’s browser'),
+      due !== null && h('span', { class: 'tag' + (due < 3 ? ' late' : '') }, due < 0 ? 'Was due ' + day(it.due) : due === 0 ? 'Due today' : 'Due ' + day(it.due)),
+      h('span', { class: 'no' }, 'Ticket ' + it.no)),
+    h('h3', { tabindex: '-1' }, it.ask),
+    jobs.length > 0 && h('p', { class: 'for' }, jobs.map(j => h('button', { class: 'link', 'data-focus': 'for ' + j.id, 'aria-label': 'Details of ' + nameOf(j), onclick: () => openJob(j.id) }, jobs.some(x => x !== j && x.title === j.title && x.company === j.company) ? `${shortName(j.company)}, ${shortPlace(j.location)}` : `${j.title} at ${shortName(j.company)}`))),
+
+    h('div', { class: 'track' },
+      log.length > 0 && leg('past', 'What happened',
+        folded && h('button', { class: 'link', onclick: () => { unfolded.add(it.id); render(); $('.task h3').focus({ preventScroll: true }); } }, `Show ${log.length - 3} earlier`),
+        h('ul', {}, (folded ? log.slice(-3) : log).map(e => entry(e)))),
+      !mine && it.questions?.some(q => q.answer) && leg('past', 'Your answers', h('ul', {}, it.questions.filter(q => q.answer).map(q => entry({ who: q.ask, what: q.answer })))),
+      mine && leg('now', reply === 'help' ? 'Ask Muse for help' : reply === 'canceled' ? 'Cancel this ticket' : 'Your part',
+        !reply && [
+          it.where === 'muse' && h('p', {}, 'Ask Muse to open this page, then take over its browser. If you use your own browser, Muse can’t carry on from there.'),
+          it.steps?.length > 0 && h('ol', {}, it.steps.map(s => h('li', {}, s.what ?? s, s.shot && shot(s)))),
+          it.ready?.length > 0 && h('div', { class: 'ready' }, h('h5', {}, 'You might need'), h('ul', {}, it.ready.map(r => h('li', {},
+            r.text == null ? h('p', {}, r.label ?? r) : [h('p', {}, h('small', {}, r.label), r.text), h('button', { class: 'btn', 'aria-label': 'Copy ' + (r.label || r.text), onclick: () => copy(r.text) }, 'Copy')])))),
+          choices && h('div', { class: 'choices', role: 'group', 'aria-label': 'Your answer' }, choices.map(c => h('button', { class: 'btn primary', onclick: () => hand(it, 'done', c) }, c))),
+        ],
+        set && h('div', { class: 'asks' }, set.map(q => question(it, q, missing && left.includes(q)))),
+        set && h('p', { class: 'tally' + (missing && left.length ? ' err' : ''), role: 'status' }, tally(it)),
+        box && answerBox()),
+      !reply && next.length > 0 && leg('later', 'What happens next', h('ul', {}, next.map(e => entry(e, 'Muse'))))),
+
+    h('div', { class: 'do' }, !mine
+      ? [h('button', { class: 'btn primary', onclick: () => { change(() => { const t = ticketBy(it.id); t.state = 'waiting'; delete t.finished; note(t, 'Opened it again'); }); undoable('Back in your stack'); toTicket(); } }, 'Open it again'),
+        list.length > 0 && h('button', { class: 'btn', onclick: () => { picked = null; render(); toTicket(); } }, 'Back to your stack')]
+      : reply
+        ? [h('button', { class: 'btn primary', onclick: send }, reply === 'help' ? 'Send to Muse' : 'Cancel ticket'), h('button', { class: 'btn', onclick: () => write(null) }, 'Go back')]
+        : [!choices && h('button', { class: 'btn primary', onclick: send }, set && ['question', 'write'].includes(it.need) ? 'Send answers' : box ? 'Send answer' : 'Addressed'),
+          link && h('a', { class: 'btn', href: link, target: '_blank', rel: 'noopener noreferrer' }, 'Open page', icon('out')),
+          list.length > 1 && h('button', { class: 'btn', onclick: putOff }, 'Later'),
+          h('span', { class: 'gap' }),
+          h('button', { class: 'btn', onclick: () => write('help') }, 'Need help'),
+          h('button', { class: 'btn', onclick: () => write('canceled') }, 'Cancel ticket')]));
+}
+
+// Several questions on one ticket.
+const answersTo = it => ({ ...Object.fromEntries(it.questions.map(q => [q.id, q.answer || ''])), ...typed.get(it.id) });
+function tally(it) {
+  const now = answersTo(it), needed = it.questions.filter(q => !q.optional), done = needed.filter(q => now[q.id]?.trim()).length;
+  return done === needed.length ? 'All answered' : `${done} of ${needed.length} answered`;
+}
+function question(it, q, missing) {
+  const now = answersTo(it)[q.id] || '', name = 'q-' + q.id, text = [q.ask + (q.optional ? ' (optional)' : ''), !q.answer && it.questions.some(x => x.answer) && h('span', { class: 'tag new' }, 'New')].filter(Boolean), box = 'ask-' + q.id;
+  const set = v => { keep(it.id, { ...typed.get(it.id), [q.id]: v }); $('.tally').textContent = tally(it); document.getElementById(box).classList.toggle('bad', false); };
+  if (q.choices?.length) return h('fieldset', { class: 'ask' + (missing ? ' bad' : ''), id: box }, h('legend', {}, text), h('div', { class: 'opts' }, q.choices.map((c, i) =>
+    h('label', {}, h('input', { type: 'radio', name, id: `${name}-${i}`, checked: now === c, onchange: () => set(c) }), h('span', {}, c)))));
+  const el = h('textarea', { id: name, oninput: () => set(el.value) }); el.value = now;
+  return h('div', { class: 'ask' + (missing ? ' bad' : ''), id: box }, h('label', { for: name }, text), el);
+}
+
+// One thing that happened, or will happen.
+function entry(e, who) {
+  const meta = [e.who || who, when(e.at)].filter(Boolean).join(', ');
+  return h('li', {}, meta && h('small', {}, meta), h('p', {}, e.what ?? e), e.shot && shot(e));
+}
+const note = (it, what) => (it.log ??= []).push({ at: clock(), who: 'You', what });
+
+async function copy(text) {
+  try { await navigator.clipboard.writeText(text); toast('Copied'); } catch { toast('Couldn’t copy. Select it and copy it yourself'); }
+}
+
+// Hands a ticket to Muse: addressed, needs help or canceled. It's also noted on each job it was for.
+function hand({ id }, state, text, drop = [], answers) {
+  picked = reply = unanswered = null; later = later.filter(x => x !== id); handed = id;
+  change(() => {
+    const it = ticketBy(id);
+    if (answers) {
+      for (const q of it.questions) q.answer = (answers[q.id] || '').trim();
+      text = `Answered ${it.questions.filter(q => q.answer).length} questions`;
+    }
+    const short = !answers && text && text.length <= 80;
+    Object.assign(it, { state, reply: text, finished: today() });
+    note(it, answers ? text : state === 'help' ? `Needs help: ${text}` : state === 'canceled' ? 'Canceled it' + (text ? `: ${text}` : '') : text ? `Answered: ${text}` : 'Addressed it');
+    const said = state === 'help' ? `Asked for help with “${it.ask}”` + (short ? `: ${text}` : '') : state === 'canceled' ? `Canceled “${it.ask}”` + (short ? `: ${text}` : '') : !text ? `I did this: ${it.ask}` : short ? `${it.ask} I answered: ${text}` : `I answered: ${it.ask}`;
+    for (const j of jobsOf(it)) {
+      if (drop.includes(j.id)) { setStatus(j, 'Withdrawn', today()); j.nextStep = null; }
+      j.updates.push({ date: today(), status: j.status, note: said });
+    }
+    if (state !== 'done') return;
+    if (answers) { for (const q of it.questions) if (q.answer && (q.reuse ?? it.reuse)) saveAnswer(q.ask, q.answer); }
+    else if (text && it.reuse) saveAnswer(it.ask, text);
+  });
+  undoable({ help: 'Sent to Muse', canceled: 'Ticket canceled' }[state] || 'Addressed');
+  toTicket();
+}
+
+function saveAnswer(question, answer) {
+  const old = data.answers.find(a => a.question.trim().toLowerCase() === question.trim().toLowerCase());
+  if (old) Object.assign(old, { answer, date: today() }); else data.answers.push({ id: unused(question, new Set(data.answers.map(a => a.id))), question, answer, date: today() });
+}
+
+// When a job is applied to, closed or deleted, whatever Muse still needed for it no longer matters.
+function dropAsks(id) {
+  for (const it of data.stack.filter(it => it.state === 'waiting' && it.jobs.includes(id))) {
+    const others = jobsOf(it).filter(j => j.id !== id && isOpen(j));
+    if (others.length) it.jobs = others.map(j => j.id);
+    else { it.state = 'closed'; (it.log ??= []).push({ at: clock(), what: 'Closed, since the job doesn’t need this anymore' }); }
+  }
+}
+
+/* ---------- Screenshots, kept in Tracking/screenshots ---------- */
+const pictures = new Map();   // file name → its address once loaded
+async function picture(name) {
+  if (!pictures.has(name)) pictures.set(name, onWeb ? URL.createObjectURL(await githubFile('Tracking/screenshots/' + name)) : '/Tracking/screenshots/' + name);
+  return pictures.get(name);
+}
+function shot(e) {
+  const given = String(e.shot), name = given.split('/').pop(), what = e.what || 'Screenshot';
+  if (webLink(given)) return h('a', { class: 'link', href: given, target: '_blank', rel: 'noopener noreferrer' }, 'See the screenshot');
+  const gone = () => el.replaceWith(h('p', { class: 'hint' }, `The screenshot “${name}” can’t be opened.`));
+  const img = h('img', { alt: 'Screenshot: ' + what, onerror: gone }), el = h('button', { class: 'shot', title: 'See it bigger', onclick: () => img.src && enlarge(img.src, what) }, img);
+  if (!/^[\w.-]+\.(png|jpe?g|webp|gif)$/i.test(name)) return h('p', { class: 'hint' }, `The screenshot “${name}” can’t be opened.`);
+  if (pictures.has(name)) img.src = pictures.get(name); else picture(name).then(url => img.src = url, gone);
+  return el;
+}
+function enlarge(src, what) {
+  const box = h('dialog', { class: 'viewer', 'aria-label': 'Screenshot', onclose: () => box.remove(), onclick: () => box.close() }, h('img', { src, alt: what }), h('p', {}, what), round('close', 'Close', () => box.close(), { class: 'btn round close' }));
+  document.body.append(box); box.showModal();
+}
+
+function show() {
+  const next = location.hash === '#your-turn' ? 'turn' : 'jobs';
+  if (next === view) return;
+  view = next; shownTicket = null;
+  if (data) render();
+  scrollTo({ top: 0, behavior: 'instant' });
+}
+addEventListener('hashchange', show);
+
 /* ---------- The details panel ---------- */
+function goToAsk(id) {
+  if (history.state?.job) addEventListener('popstate', () => goToAsk(id), { once: true });   // let the panel leave the Back history first
+  if (selected) closeJob();
+  if (history.state?.job) return;
+  picked = id;
+  if (view !== 'turn') location.hash = 'your-turn';
+  show(); render(); toTicket();
+}
 let shownJob = null;
 function openJob(id) {
   if (narrow.matches && !selected) history.pushState({ job: true }, '');   // so a phone's Back button closes it
@@ -465,7 +881,7 @@ function closeJob() {
   if (kept) toast('That edit isn’t saved yet', 'Go back to it', () => openJob(was));
 }
 addEventListener('popstate', () => closeJob());
-addEventListener('keydown', e => { if (e.key === 'Escape' && selected && e.target.id !== 'q') closeJob(); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && selected && !document.querySelector('dialog[open]') && e.target.id !== 'q') closeJob(); });
 narrow.addEventListener('change', () => data && render());
 $('#add').addEventListener('click', () => addJob());
 
@@ -499,6 +915,7 @@ function details(j, close) {
       h('button', { class: 'btn' + (stage === 'todo' ? '' : ' primary'), 'data-focus': 'update', 'aria-label': 'Add update to ' + nameOf(j), onclick: () => addUpdate(j) }, 'Add update'),
       round('edit', 'Edit ' + nameOf(j), () => begin('job/' + j.id, toForm(j)), { 'data-focus': 'edit' })),
     h('div', { class: 'body' },
+      asksFor(j).map(it => h('section', { class: 'yours' }, h('h4', {}, 'Your turn'), h('p', {}, it.ask), h('button', { class: 'btn', 'aria-label': 'Go to: ' + it.ask, onclick: () => goToAsk(it.id) }, 'Go to it'))),
       n && (n.what || n.date) && h('section', {}, h('h4', {}, 'Next step'), h('div', { class: 'next' },
         h('div', {}, h('p', {}, lit(step)), h('p', { class: 'day' }, isDay(n.date) ? dueText(n.date) : 'No date set')),
         h('button', { class: 'btn', 'aria-label': `Done: ${step}, ${nameOf(j)}`, onclick: () => quick(j, { note: 'Done: ' + step, clear: true }, 'Marked as done') }, 'Done'))),
@@ -583,6 +1000,7 @@ function cancel(key) {
 
 /* ---------- Changing jobs ---------- */
 function setStatus(j, status, date) {
+  if (status !== j.status && (j.status === 'To apply' || CLOSED.includes(status))) dropAsks(j.id);
   j.status = status;
   if (status === 'To apply') j.applied = ''; else if (status === 'Applied') j.applied ||= date;
 }
@@ -670,11 +1088,13 @@ function removeEntry(key) { changeEntry(key, (list, i) => list.splice(i, 1)); un
 function removeJob(key) {
   const j = find(key);
   drafts.delete(key); closeJob();
-  change(() => data.jobs = data.jobs.filter(x => x.id !== j.id));
+  change(() => { data.jobs = data.jobs.filter(x => x.id !== j.id); dropAsks(j.id); });
   undoable('Deleted ' + nameOf(j));
 }
 
+show();
 start();
+setInterval(() => { if (!document.hidden) refresh(); }, 60000);   // Muse may be adding things while this is open
 </script>
 </body>
 </html>

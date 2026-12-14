@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src data:; connect-src https://api.github.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src data: blob:; connect-src https://api.github.com; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -51,7 +51,7 @@ article .chips button:hover { background: #000; }
 <header class="bar" hidden>
   <div class="bar-in">
     <h1></h1>
-    <div class="pages" role="navigation" aria-label="Pages"><a id="other" href="./" hidden>Jobs</a><span aria-current="page">Experience</span></div>
+    <div class="pages" role="navigation" aria-label="Pages"><a href="./#your-turn" class="other" hidden>Your turn</a><a href="./" class="other" hidden>Jobs</a><span aria-current="page">Experience</span></div>
     <div class="bar-end">
       <span class="status" role="status"></span>
       <input type="search" id="q" placeholder="Search your experience" aria-label="Search jobs, projects and skills">
@@ -146,7 +146,7 @@ async function start() {
   if (location.protocol.startsWith('http')) {
     if (onWeb && !webKey.get()) return connect();
     store = onWeb ? githubStore('experience.json') : serverStore('/experience.json', 'node app\\server.js');
-    $('#other').hidden = false;
+    for (const a of document.querySelectorAll('.other')) a.hidden = false;
     return load();
   }
   const handle = window.showOpenFilePicker && await remembered();
@@ -187,6 +187,7 @@ async function load(text) {
     const d = JSON.parse(text ?? await store.load());
     for (const s of SECTIONS) d[s.key] ??= s.list ? [] : {};
     data = d;
+    if (store) store.base = JSON.stringify(d);
   } catch (e) {
     if (e instanceof BadKey) return connect(e.message);
     if (onWeb) return webProblem(e.message);

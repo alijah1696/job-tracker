@@ -26,6 +26,59 @@ const drafts = new Map();   // the edit forms that are open
 const undo = [];
 
 class Conflict extends Error {}
+let tidy = d => d;   // the tracker replaces this with one that fills in missing parts
+
+/* ---------- Combining edits made here with edits made elsewhere, like by Muse ---------- */
+const isObj = x => !!x && typeof x === 'object' && !Array.isArray(x);
+const flat = x => JSON.stringify(x, (k, v) => isObj(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => a < b ? -1 : 1)) : v);
+const same = (a, b) => flat(a) === flat(b);
+
+// base is what both sides started from. If both changed the same thing differently, mine is kept and clash is true.
+function combine(base, mine, theirs) {
+  let clash = false;
+  const lists = (test, ...all) => all.every(a => Array.isArray(a) && a.every(test));
+  const go = (b, m, t) => {
+    if (same(m, t) || same(b, t)) return m;
+    if (same(b, m)) return t;
+    if (isObj(b) && isObj(m) && isObj(t)) {
+      const out = {};
+      for (const k of new Set([...Object.keys(t), ...Object.keys(m)])) { const v = go(b[k], m[k], t[k]); if (v !== undefined) out[k] = v; }
+      return out;
+    }
+    if (lists(x => isObj(x) && x.id, b, m, t)) {   // jobs and stack items are matched by id
+      const get = (l, id) => l.find(x => x.id === id), added = m.filter(x => !get(b, x.id));
+      return [...new Set([...added, ...t, ...m].map(x => x.id))].map(id => go(get(b, id), get(m, id), get(t, id))).filter(x => x !== undefined);
+    }
+    if (lists(isObj, b, m, t)) {   // a job's updates: keep what either side added, drop what either side removed
+      const has = (l, x) => l.some(y => same(x, y));
+      return [...t.filter(x => !has(b, x) || has(m, x)), ...m.filter(x => !has(b, x) && !has(t, x))];
+    }
+    clash = true;
+    return m;
+  };
+  return { value: go(base, mine, theirs), clash };
+}
+
+// Undo must not take back changes made elsewhere, so they're added to every step. Steps that no longer fit, and any before them, are dropped.
+function carryUndo(base, theirs) {
+  const steps = undo.map(s => combine(base, JSON.parse(s), theirs)), fits = steps.slice(steps.map(s => s.clash).lastIndexOf(true) + 1);
+  undo.splice(0, undo.length, ...fits.map(s => JSON.stringify(s.value)));
+}
+
+// The file changed since it was loaded. Brings those changes in, unless they clash with the ones made here.
+async function bringIn(force) {
+  if (!store.base) return false;
+  const before = { ...store }, text = await store.load();
+  if (store.past?.has(store.sha)) { Object.assign(store, before); await new Promise(r => setTimeout(r, 1500)); return true; }   // GitHub sent an old copy
+  let theirs;
+  try { theirs = tidy(JSON.parse(text)); } catch (e) { Object.assign(store, before); throw Error(`${store.file} can’t be read: ${e.message}`); }
+  const base = JSON.parse(store.base), { value, clash } = combine(base, data, theirs);
+  if (clash && !force) { Object.assign(store, before); return false; }
+  carryUndo(base, theirs);
+  data = value; store.base = JSON.stringify(theirs);
+  sortAll(); render();
+  return true;
+}
 
 // Opened through one of the .bat files: the local server reads and writes the JSON file.
 const serverStore = (url, bat) => ({
@@ -37,10 +90,10 @@ const serverStore = (url, bat) => ({
     this.etag = r.headers.get('ETag');
     return r.text();
   },
-  async save(text, force) {
+  async save(text) {
     let r;
     try {
-      r = await fetch(url, { method: 'PUT', body: text, headers: { 'Content-Type': 'application/json', 'If-Match': force ? '*' : this.etag } });
+      r = await fetch(url, { method: 'PUT', body: text, headers: { 'Content-Type': 'application/json', 'If-Match': this.etag } });
     } catch { throw Error(`the app isn’t running. Start “${bat}” again, then try again`); }
     if (r.status === 409) throw new Conflict();
     if (!r.ok) throw Error(await r.text());
@@ -52,6 +105,7 @@ const serverStore = (url, bat) => ({
 /* ---------- On the web: the JSON files live in a private GitHub repo, opened with a key saved on this device ---------- */
 const REPO = 'alijah1696/job-hunt';
 const onWeb = location.hostname.endsWith('.github.io');
+const TYPED = 'job-hunt-typed';   // ticket answers being written on the tracker page
 const webKey = {
   get: () => localStorage.getItem('job-hunt-key'),
   set: k => localStorage.setItem('job-hunt-key', k),
@@ -72,6 +126,11 @@ async function github(path, options) {
   if (r.status === 403 || r.status === 404) throw new BadKey('your GitHub key can’t open the job-hunt repo. Make sure that repo is selected on the key');
   throw Error('GitHub had a problem (' + r.status + ')');
 }
+async function githubFile(path) {   // a picture, as it is
+  const r = await fetch(`https://api.github.com/repos/${REPO}/contents/${path}`, { headers: { Accept: 'application/vnd.github.raw+json', Authorization: 'Bearer ' + webKey.get() } });
+  if (!r.ok) throw Error('GitHub had a problem (' + r.status + ')');
+  return new Blob([await r.arrayBuffer()], { type: 'image/' + path.split('.').pop().toLowerCase().replace('jpg', 'jpeg') });
+}
 const fromBase64 = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g, '')), c => c.charCodeAt(0)));
 const toBase64 = s => btoa(Array.from(new TextEncoder().encode(s), b => String.fromCharCode(b)).join(''));
 
@@ -80,8 +139,7 @@ const githubStore = path => ({
   sha: null,
   past: new Set(),   // versions this page already replaced, in case GitHub briefly returns an old one
   async load() { const f = await github(path); this.sha = f.sha; return fromBase64(f.content); },
-  async save(text, force) {
-    if (force) this.sha = (await github(path)).sha;
+  async save(text) {
     const r = await github(path, { method: 'PUT', body: JSON.stringify({ message: 'Update ' + this.file, content: toBase64(text), sha: this.sha }) });
     this.past.add(this.sha); this.sha = r.content.sha; this.past.delete(this.sha);
   },
@@ -116,7 +174,7 @@ function connect(problem, next = () => start()) {
 }
 
 if (onWeb) document.body.append(h('footer', { class: 'wrap' }, 'Saved to your private GitHub repo. ',
-  h('button', { class: 'btn', onclick: () => { webKey.clear(); location.reload(); } }, 'Disconnect this device')));
+  h('button', { class: 'btn', onclick: () => { webKey.clear(); localStorage.removeItem(TYPED); location.reload(); } }, 'Disconnect this device')));
 
 let queue = Promise.resolve(), edits = 0;
 function persist(force) {
@@ -124,12 +182,16 @@ function persist(force) {
   queue = queue.then(async () => {
     $('.status').textContent = 'Saving';
     try {
-      await store.save(JSON.stringify(data, null, 2) + '\n', force);
+      for (let tries = 0; ; tries++) {
+        const text = JSON.stringify(data, null, 2) + '\n';
+        try { await store.save(text); store.base = text; break; }
+        catch (e) { if (!(e instanceof Conflict) || tries > 4 || !await bringIn(force)) throw e; }
+      }
       $('.status').textContent = 'Saved'; banner();
     } catch (e) {
       $('.status').textContent = 'Not saved';
-      if (e instanceof Conflict) banner(`${store.file} was changed outside this page, so your last edit isn’t saved yet.`,
-        ['Keep my edit', () => persist(true)], ['Use the file’s version', () => { undo.length = 0; load(); $('.status').textContent = ''; }]);
+      if (e instanceof Conflict) banner('The same thing was changed somewhere else, so your last edit isn’t saved yet.',
+        ['Keep my edit', () => persist(true)], ['Use the other one', () => { undo.length = 0; load(); $('.status').textContent = ''; }]);
       else if (e instanceof BadKey) banner(`Your last edit isn’t saved: ${e.message}.`, ['Paste a new key', () => connect(e.message, () => persist())], ['Try again', () => persist()]);
       else banner(`Your last edit isn’t saved: ${e.message}.`, ['Try again', () => persist()]);
     }
@@ -162,7 +224,10 @@ async function refresh() {
     if (await store.changed() && n === edits && !drafts.size) {
       const before = { ...store }, text = await store.load();
       if (n !== edits || drafts.size) Object.assign(store, before);   // something was edited meanwhile, so leave it alone
-      else { undo.length = 0; await load(text); toast('Loaded the latest ' + store.file); }
+      else {
+        carryUndo(JSON.parse(before.base), tidy(JSON.parse(text)));
+        await load(text); toast('Updated with the latest changes');
+      }
     }
   } catch {}
   checking = false;
