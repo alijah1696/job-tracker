@@ -149,81 +149,160 @@ body[data-view=turn] .filters, body[data-view=turn] #q { display: none; }
 .meter i { flex: 1 1 0; height: 10px; border-radius: 5px; background: rgb(255 255 255 / .75); }
 .meter i.now { background: var(--blue); }
 .meter i.done { background: #000; }
-.deck { position: relative; margin-bottom: 44px; }
+.deck { position: relative; margin-bottom: 44px; container: deck / inline-size; }
 .deck::before, .deck::after { content: ''; position: absolute; inset: auto 18px -13px; height: 60px; border-radius: 28px; background: rgb(255 255 255 / .62); z-index: -1; }
 .deck::after { inset: auto 38px -25px; background: rgb(255 255 255 / .42); }
 .deck[data-left='1']::before, .deck[data-left='1']::after, .deck[data-left='2']::after { display: none; }
-.task { background: #fff; border-radius: 28px; padding: 30px 32px 32px; min-height: 380px; display: flex; flex-direction: column; }
+.task { background: #fff; border-radius: 28px; padding: 28px 32px 32px; }
 .task.enter { animation: enter .22s ease-out; }
-.tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 26px; }
-.tag { border-radius: 14px; padding: 4px 12px; font-size: 13px; line-height: 20px; background: #edf1f6; }
-.tag.effort, .tag.state { background: #000; color: #fff; }
-.tag.where { background: var(--yellow); }
-.tag.late { background: var(--red); color: #fff; }
-.tags .no { margin-left: auto; font-size: 13px; color: var(--soft); }
-.task h3 { font-size: clamp(25px, 2.7vw, 36px); line-height: 1.14; letter-spacing: -.04em; max-width: 20em; text-wrap: balance; overflow-wrap: anywhere; outline: none; }
-.task .for { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 12px; color: var(--soft); }
-/* The ticket's timeline: what happened, your part, what happens next */
-.track { margin-top: 30px; }
-.leg { position: relative; padding: 0 0 28px 30px; }
-.leg:last-child { padding-bottom: 0; }
-.leg::before { content: ''; position: absolute; left: 0; top: 5px; width: 14px; height: 14px; border-radius: 50%; background: #000; }
-.leg.now::before { background: var(--blue); box-shadow: 0 0 0 5px rgb(35 71 230 / .16); }
-.leg.later::before { background: #fff; box-shadow: inset 0 0 0 1.5px #8a94a6; }
-.leg:not(:last-child)::after { content: ''; position: absolute; left: 6.5px; top: 26px; bottom: 2px; width: 1px; background: rgb(0 0 0 / .25); }
-.leg h4 { font-size: 17px; letter-spacing: -.02em; line-height: 24px; }
-.leg h5 { margin: 0 0 8px; font-size: 13px; font-weight: 400; color: var(--soft); }
-.leg > :not(h4) { max-width: 64ch; margin-top: 12px; }
-.leg ul { list-style: none; display: grid; gap: 12px; }
-.leg ol { padding-left: 20px; }
-.leg ol li { padding-left: 4px; margin-top: 8px; }
-.leg li { overflow-wrap: anywhere; }
-.leg small { display: block; font-size: 13px; color: var(--soft); }
-.leg > .link { font-size: 14px; }
-.ready { background: #edf1f6; border-radius: 18px; padding: 14px 16px; }
-.ready ul { gap: 8px; }
-.ready li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; }
-.task .ready .btn:not(:hover) { background: #fff; }
-.shot { display: block; width: 100%; max-width: 340px; margin-top: 8px; border: 0; border-radius: 14px; padding: 0; overflow: hidden; background: #edf1f6; box-shadow: 0 0 0 1px var(--line); cursor: zoom-in; }
-.shot img { display: block; width: 100%; height: 190px; object-fit: cover; object-position: top; }
-.viewer { border: 0; border-radius: 24px; padding: 14px; max-width: min(1200px, calc(100vw - 24px)); max-height: calc(100vh - 24px); background: #fff; cursor: zoom-out; }
-.viewer::backdrop { background: rgb(15 25 50 / .6); }
-.viewer img { display: block; max-width: 100%; max-height: calc(100vh - 120px); margin: 0 auto; border-radius: 12px; }
-.viewer p { padding: 12px 56px 2px 6px; }
-.viewer .close { position: absolute; right: 22px; bottom: 12px; background: #edf1f6; }
-.leg .f { max-width: 620px; }
-.asks { display: grid; gap: 24px; }
-.ask { border: 0; margin: 0; padding: 0; min-width: 0; }
-.ask > legend, .ask > label { display: block; padding: 0; margin-bottom: 8px; }
-.task .ask textarea { min-height: 46px; }
-.ask.bad > legend, .ask.bad > label { color: var(--red); }
-.ask.bad textarea { border-color: var(--red); }
-.tag.new { display: inline-block; margin-left: 8px; padding: 0 10px; background: var(--yellow); color: #000; }
-.opts { display: flex; flex-wrap: wrap; gap: 6px; }
+.kind { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-bottom: 14px; color: var(--soft); }
+.kind .no { margin-left: auto; }
+.tag { border-radius: 14px; padding: 4px 12px; font-size: 13px; line-height: 20px; background: #000; color: #fff; }
+.task h3 { font-size: clamp(25px, 2.7vw, 36px); line-height: 1.14; letter-spacing: -.04em; max-width: 22em; text-wrap: balance; overflow-wrap: anywhere; outline: none; }
+.task b, .task h4 { font-weight: 700; }
+
+/* The job at a glance */
+.facts { display: flex; flex-wrap: wrap; gap: 14px 36px; margin-top: 20px; }
+.facts > div { max-width: 260px; }
+.facts dt { font-size: 13px; line-height: 18px; }
+.facts dd { font-size: 17px; line-height: 24px; font-weight: 700; letter-spacing: -.015em; overflow-wrap: anywhere; }
+.facts dd small { display: block; font-size: 14px; line-height: 20px; font-weight: 400; letter-spacing: 0; color: var(--soft); }
+.facts .late dd, .facts .late small { color: var(--red); }
+
+/* What to do on the left, the timeline on the right */
+.split { display: grid; gap: 28px; margin-top: 26px; padding-top: 26px; border-top: 1px solid var(--line); }
+.act { display: grid; gap: 24px; align-content: start; min-width: 0; }
+.act h4, .rail h4 { font-size: 15px; line-height: 22px; letter-spacing: -.01em; }
+.act h4 { margin-bottom: 10px; }
+.there { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 14px; align-items: center; background: var(--yellow); border-radius: 18px; padding: 14px 18px; }
+.there b { font-size: 17px; letter-spacing: -.015em; }
+.task .there .btn:not(:hover) { background: #fff; }
+.steps { list-style: none; counter-reset: step; display: grid; gap: 18px; }
+.steps > li { counter-increment: step; display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 0 14px; font-size: 17px; line-height: 25px; overflow-wrap: anywhere; }
+.steps > li::before { content: counter(step); display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--blue); color: #fff; font-size: 15px; font-weight: 700; }
+.steps > li > p { padding-top: 3px; }
+.steps .shot { grid-column: 2; margin-top: 12px; }
+.tips { list-style: none; display: grid; gap: 8px; }
+.tips li { position: relative; padding-left: 18px; font-size: 16px; line-height: 24px; overflow-wrap: anywhere; }
+.tips li::before { content: ''; position: absolute; left: 2px; top: 9px; width: 6px; height: 6px; border-radius: 50%; background: var(--blue); }
+.copies { list-style: none; border-top: 1px solid var(--line); }
+.copies li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.copies small { display: block; font-size: 13px; line-height: 18px; color: var(--soft); }
+.copies p { font-size: 16px; line-height: 24px; }
+
+/* Screenshots are shown whole, never cropped unless they're a very long page */
+.shot { position: relative; display: grid; place-items: center; width: 100%; min-height: 72px; border: 0; border-radius: 16px; padding: 0; overflow: hidden; background: #e4eaf2; box-shadow: 0 0 0 1px rgb(20 35 70 / .22); cursor: zoom-in; }
+.shot img { display: block; max-width: 100%; max-height: 460px; }
+.shot.long img { width: 100%; height: 460px; object-fit: cover; object-position: top; }
+.shot span { position: absolute; right: 10px; bottom: 10px; border-radius: 14px; padding: 4px 12px; background: #000; color: #fff; font-size: 13px; line-height: 20px; }
+.shot:hover span { background: var(--blue); }
+.rail .shot { margin-top: 8px; border-radius: 12px; }
+.rail .shot img { max-height: 180px; }
+.rail .shot.long img { height: 180px; }
+.rail .shot span { display: none; }
+.viewer { border: 0; border-radius: 24px; padding: 0; width: min(1240px, calc(100vw - 24px)); max-width: none; max-height: calc(100vh - 24px); background: #fff; overflow: hidden; }
+.viewer[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+.viewer::backdrop { background: rgb(15 25 50 / .7); }
+.viewer header { display: flex; align-items: center; gap: 8px; padding: 14px 14px 14px 24px; }
+.viewer header p { flex: 1; min-width: 0; font-size: 17px; line-height: 24px; overflow-wrap: anywhere; }
+.viewer header small { font-size: 14px; color: var(--soft); white-space: nowrap; }
+.viewer .btn:not(:hover) { background: #edf1f6; }
+.viewer .pic { overflow: auto; background: #e4eaf2; display: grid; place-items: safe center; cursor: zoom-in; }
+.viewer .pic img { display: block; max-width: 100%; max-height: calc(100vh - 110px); }
+.viewer .pic.full { cursor: zoom-out; }
+.viewer .pic.full img { max-width: none; max-height: none; }
+
+/* Questions: one open at a time, the rest on one line each */
+.asks { display: grid; gap: 6px; }
+.ask { border-radius: 18px; min-width: 0; scroll-margin: 96px 0; }
+.ask .line { display: grid; grid-template-columns: 22px minmax(0, 1fr) minmax(0, auto); gap: 0 12px; align-items: center; width: 100%; min-height: 48px; border: 0; border-radius: 18px; padding: 11px 16px 11px 12px; background: #f3f6fa; text-align: left; font-size: 16px; line-height: 24px; cursor: pointer; }
+.ask .line:hover { background: #e4eaf2; }
+.ask .line b { max-width: 220px; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ask .line i { width: 22px; height: 22px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px #8a94a6; background: #fff; }
+.ask .line.has i { box-shadow: none; background: #000 url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='10' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M1.5 5.5 4.5 8.5 10.5 1.5'/></svg>") no-repeat center; }
+.ask .line.has span { color: var(--soft); }
+.ask .line em { font-style: normal; font-size: 14px; color: var(--soft); white-space: nowrap; }
+.ask.bad .line em { color: var(--red); font-weight: 700; }
+.ask.bad .line i { box-shadow: inset 0 0 0 2px var(--red); }
+.ask.on { border: 0; margin: 4px 0; padding: 18px 20px 20px; background: #e6ebfc; }
+.ask.on > legend { float: left; width: 100%; }
+.ask.on > legend, .ask.on > label { display: block; padding: 0; margin-bottom: 14px; font-size: 20px; line-height: 27px; font-weight: 700; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.ask.on > legend + * { clear: both; }
+.ask.on small { display: block; font-size: 14px; line-height: 20px; font-weight: 400; letter-spacing: 0; color: var(--soft); }
+.ask.on .why { margin: -6px 0 14px; font-size: 16px; }
+.ask.on .shot { margin-top: 14px; }
+.ask.on .shot img { max-height: 280px; }
+.ask.on .shot.long img { height: 280px; }
+.ask.on .btn { margin-top: 10px; }
+.task .ask.on textarea { min-height: 76px; }
+.ask.on.bad > small { color: var(--red); margin-top: 10px; }
+.new { display: inline-block; margin-left: 8px; border-radius: 12px; padding: 0 10px; background: var(--yellow); font-size: 13px; line-height: 22px; font-weight: 400; letter-spacing: 0; vertical-align: 2px; }
+.opts { display: flex; flex-wrap: wrap; gap: 8px; }
 .opts label { position: relative; cursor: pointer; }
 .opts input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.opts span { display: block; border-radius: 20px; padding: 9px 16px; background: #edf1f6; font-size: 14px; line-height: 22px; }
-.opts label:hover span { background: #dde4ee; }
+.opts span { display: block; border-radius: 24px; padding: 12px 20px; background: #fff; font-size: 16px; line-height: 24px; box-shadow: inset 0 0 0 1px rgb(20 35 70 / .22); }
+.opts label:hover span { box-shadow: inset 0 0 0 2px #000; }
 .opts input:checked + span { background: #000; color: #fff; }
 .opts input:focus-visible + span { outline: 2px solid #000; outline-offset: 2px; }
-.tally { font-size: 14px; color: var(--soft); }
-.tally.err { color: var(--red); }
-.known .more { margin-top: 10px; }
-.leg .check { margin-top: 4px; }
+
+.said li { padding: 12px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.said li:last-child { border-bottom: 1px solid var(--line); }
+.said { list-style: none; }
+.said small { display: block; font-size: 14px; line-height: 20px; color: var(--soft); }
+.said p { font-size: 17px; line-height: 25px; font-weight: 700; }
+.act .f { gap: 8px; }
+.act .f > label:not(.check) { font-size: 17px; font-weight: 700; }
 .task textarea, .known textarea { width: 100%; border: 1px solid #8a94a6; border-radius: 12px; background: #fff; padding: 10px 12px; min-height: 92px; line-height: 1.5; resize: vertical; display: block; field-sizing: content; }
+.task textarea { font-size: 16px; }
 .task textarea::placeholder { color: #626c7c; opacity: 1; }
 .task textarea[aria-invalid=true] { border-color: var(--red); box-shadow: 0 0 0 1px var(--red); }
-.task .do { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 30px; }
-.task .do .btn, .choices .btn { min-height: 46px; border-radius: 23px; padding: 0 22px; font-size: 15px; }
+
+/* The main button stays in view on long tickets */
+.do { position: sticky; bottom: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: -8px -6px 0; padding: 12px 6px 14px; background: linear-gradient(transparent, #fff 10px); scroll-margin-bottom: 32px; }
+.do .btn, .choices .btn { min-height: 50px; border-radius: 25px; padding: 0 24px; font-size: 16px; }
+.do .btn:not(.primary) { padding: 0 18px; }
 .task .btn:not(.primary, :hover) { background: #edf1f6; }
-.task .do .gap { flex: 1; }
-.task .do { scroll-margin-bottom: 32px; }
+.tally { margin: 0 auto 0 8px; font-weight: 700; }
+.tally.err { color: var(--red); }
 .choices { display: flex; flex-wrap: wrap; gap: 8px; }
+.choices .btn { min-height: 56px; border-radius: 28px; padding: 8px 28px; font-size: 17px; white-space: normal; }
+.do.decide { gap: 12px 8px; }
+.reason ul { list-style: none; display: grid; gap: 10px; }
+.reason li { font-size: 17px; line-height: 26px; overflow-wrap: anywhere; }
+.reason small { display: block; font-size: 13px; line-height: 20px; color: var(--soft); }
+.reason .link { margin: -4px 0 8px; }
+.reason .shot { margin-top: 10px; }
+.stuck { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; font-size: 14px; color: var(--soft); }
+.stuck .link { padding: 6px 0; color: #000; }
+
+/* One timeline: what happened, where you are, what's next */
+.rail { border-radius: 20px; background: #f3f6fa; padding: 20px 18px 22px; min-width: 0; }
+.rail section { position: relative; padding: 0 0 20px 26px; }
+.rail section:last-of-type { padding-bottom: 0; }
+.rail section::before { content: ''; position: absolute; left: 0; top: 5px; width: 13px; height: 13px; border-radius: 50%; background: #000; }
+.rail section:not(:last-of-type)::after { content: ''; position: absolute; left: 6px; top: 24px; bottom: 1px; width: 1px; background: rgb(0 0 0 / .3); }
+.rail .here::before { background: var(--blue); box-shadow: 0 0 0 4px rgb(35 71 230 / .18); }
+.rail .here h4 { color: var(--blue); }
+.rail .later::before { background: #fff; box-shadow: inset 0 0 0 1.5px #69748a; }
+.rail ul { list-style: none; display: grid; gap: 10px; margin-top: 6px; }
+.rail li { line-height: 22px; overflow-wrap: anywhere; }
+.rail small { display: block; font-size: 13px; line-height: 18px; color: var(--soft); }
+.rail .link { margin-top: 6px; font-size: 14px; }
+.for { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); }
+.for .link { display: block; margin-top: 0; font-size: 15px; line-height: 21px; }
+@container deck (min-width: 780px) {
+  .split { grid-template-columns: minmax(0, 1fr) 290px; gap: 36px; align-items: start; }
+  .act { grid-area: 1 / 1; }
+  .rail { grid-area: 1 / 2; }
+}
+body[data-view=turn] .toast { bottom: 96px; }
+
 .under { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
 .under > :first-child:nth-last-child(1 of :not([hidden])) { grid-column: 1 / -1; }
 .upnext h4 { font-size: 13px; color: var(--soft); margin: 16px 0 6px; }
 .upnext ul, .with ul, .known ul { list-style: none; display: grid; gap: 4px; }
-.pick-item { display: block; width: 100%; border: 0; border-radius: 16px; padding: 10px 14px; background: rgb(255 255 255 / .55); text-align: left; cursor: pointer; font-size: 14px; line-height: 1.4; }
+.pick-item .clamp { -webkit-line-clamp: 2; }
+.pick-item { display: block; width: 100%; border: 0; border-radius: 16px; padding: 10px 14px; background: rgb(255 255 255 / .55); text-align: left; cursor: pointer; font-size: 15px; line-height: 21px; }
 .pick-item:hover { background: #fff; }
 .pick-item small { display: block; font-size: 13px; color: var(--soft); }
 .pick-item[aria-current] { background: var(--blue); color: #fff; }
@@ -234,7 +313,8 @@ body[data-view=turn] .filters, body[data-view=turn] #q { display: none; }
 .with summary + ul { margin-top: 8px; }
 .with .hint, .known .hint { margin-top: 6px; }
 .with .hint + ul, .known .hint + ul { margin-top: 12px; }
-.known li p + p { color: var(--soft); }
+.known li p:first-child { font-size: 13px; color: var(--soft); }
+.known li p + p { font-size: 15px; }
 .known li:has(textarea) { display: block; padding: 12px 14px; }
 .known textarea { margin: 8px 0; min-height: 60px; }
 .card[data-stage] .flag.you { background: var(--yellow); color: #000; }
@@ -262,14 +342,26 @@ body[data-view=turn] .filters, body[data-view=turn] #q { display: none; }
   .cards { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .card { min-height: 0; }
   .under { grid-template-columns: minmax(0, 1fr); }
-  .task { padding: 20px 18px 18px; min-height: 0; border-radius: 24px; }
-  .tags { margin-bottom: 18px; }
-  .ready { padding: 12px; }
-  .ready li { font-size: 14px; }
-  .ready .btn { padding: 0 12px; }
-  .leg { padding-left: 26px; }
-  .task .do .btn { flex: 1 1 auto; }
-  .task .do .gap { display: none; }
+  .task { padding: 20px 18px 18px; border-radius: 24px; }
+  .facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px 28px; margin-top: 16px; }
+  .facts > div { max-width: none; }
+  .facts > :first-child { grid-column: 1 / -1; }
+  .do.decide { position: static; }
+  .split { gap: 24px; margin-top: 20px; padding-top: 20px; }
+  .there { grid-template-columns: minmax(0, 1fr); }
+  .there .btn { justify-self: start; margin-top: 6px; }
+  .steps > li { gap: 0 12px; }
+  .steps .shot { grid-column: 1 / -1; }
+  .ask .line { grid-template-columns: 22px minmax(0, 1fr); }
+  .ask .line > :is(b, em) { grid-column: 2; max-width: 100%; text-align: left; }
+  .ask.on { padding: 16px 16px 18px; }
+  .do .btn { flex: 1 1 auto; }
+  .do .tally { flex: 1 0 100%; order: -1; margin: 0; }
+  .do .choices { flex: 1 1 100%; }
+  .choices .btn { flex: 1 1 100%; }
+  .viewer header { flex-wrap: wrap; padding: 12px 12px 12px 18px; }
+  .viewer header p { flex-basis: 100%; }
+  .viewer header small { margin-right: auto; }
 }
 </style>
 </head>
@@ -596,6 +688,7 @@ let dropJobs = false;      // canceling a ticket and its jobs
 let unanswered = null;     // the ticket sent without an answer
 let editing = null;        // the saved answer being edited: { id, text }
 let allKnown = false;
+let openQuestion = {};     // ticket id → the question that's open
 // Answers not sent yet, kept on this device so leaving the page doesn't lose them. A ticket with several questions has one per question.
 const typed = new Map((() => { try { return JSON.parse(localStorage.getItem(TYPED)) || []; } catch { return []; } })());
 function keep(key, value) {
@@ -612,6 +705,7 @@ const asksFor = j => data.stack.filter(it => isWaiting(it) && it.jobs.includes(j
 const effortOf = it => { const i = EFFORTS.findIndex(e => e[0].toLowerCase() === String(it.effort || '').toLowerCase()); return i < 0 ? 1 : i; };
 const wantsWords = it => !it.questions?.length && ['question', 'write'].includes(it.need) && !it.choices?.length;
 const names = a => a.length < 3 ? a.join(' and ') : `${a[0]} and ${a.length - 1} more`;
+const companies = it => names([...new Set(jobsOf(it).map(j => shortName(j.company)))]);
 const clock = () => { const d = new Date(); return `${today()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
 function when(at) {   // "2026-12-14 15:40" or just the day
   const m = /^(\d{4}-\d\d-\d\d)(?:[T ](\d\d?):(\d\d))?/.exec(at || '');
@@ -647,11 +741,11 @@ function turn() {
     total > 1 ? h('div', { class: 'meter', role: 'img', 'aria-label': `${finished.length} of ${total} done today` }, finished.map(x => part(x, 'done')), list.map(x => part(x, x === it && 'now'))) : '',
     it ? h('div', { class: 'deck', 'data-left': String(it.state === 'waiting' ? Math.min(3, list.length) : 1) }, box) : box);
 
-  const row = (x, small) => h('li', {}, h('button', { class: 'pick-item', 'data-focus': 'ticket ' + x.id, 'aria-current': x === it ? 'true' : null, onclick: () => { picked = x.id; render(); toTicket(); } }, x.ask, small && h('small', {}, small)));
+  const row = (x, small) => h('li', {}, h('button', { class: 'pick-item', 'data-focus': 'ticket ' + x.id, 'aria-current': x === it ? 'true' : null, onclick: () => { picked = x.id; render(); toTicket(); } }, h('span', { class: 'clamp' }, x.ask), small && h('small', {}, small)));
   $('.upnext').hidden = !list.length || (list.length === 1 && list[0] === it);
   $('.upnext').replaceChildren(h('h3', {}, 'In your stack'), ...EFFORTS.map(([name, about], i) => {
     const some = list.filter(x => effortOf(x) === i);
-    return some.length ? h('div', {}, h('h4', {}, `${name}, ${about}${i < 2 && some.length > 1 ? ' each' : ''}`), h('ul', {}, some.map(x => row(x, names([...new Set(jobsOf(x).map(j => shortName(j.company)))]))))) : '';
+    return some.length ? h('div', {}, h('h4', {}, `${name}, ${about}${i < 2 && some.length > 1 ? ' each' : ''}`), h('ul', {}, some.map(x => row(x, [companies(x), typed.get(x.id) && x.questions?.length && tally(x).toLowerCase()].filter(Boolean).join(', '))))) : '';
   }));
 
   const back = data.stack.filter(isBack), closed = data.stack.filter(x => x.state === 'closed').sort((a, b) => b.no - a.no);
@@ -690,96 +784,133 @@ function toTicket() {
   if (scrollY > 200 || narrow.matches) scrollTo({ top: 0, behavior: 'instant' });
 }
 
-/* A ticket reads top to bottom: what happened, your part, what happens next. */
+/* A ticket has the key facts on top, what to do on the left, and the timeline on the right. */
 function ticket(it, list) {
-  const link = webLink(it.link), mine = it.state === 'waiting', choices = !it.questions?.length && it.choices?.length ? it.choices : null, jobs = jobsOf(it), [name, about] = EFFORTS[effortOf(it)], missing = unanswered === it.id;
-  const due = mine && isDay(it.due) ? daysUntil(it.due) : null, droppable = jobs.filter(j => j.status === 'To apply');
-  const asking = mine && (reply || (wantsWords(it) && 'done'));
-  const key = it.id + (reply ? '/reply' : ''), set = mine && !reply && it.questions?.length ? it.questions : null, given = set && answersTo(it), left = set && set.filter(q => !q.optional && !given[q.id]?.trim());
+  const link = webLink(it.link), mine = it.state === 'waiting', there = mine && it.where === 'muse', choices = !it.questions?.length && it.choices?.length ? it.choices : null, jobs = jobsOf(it), missing = unanswered === it.id;
+  const droppable = jobs.filter(j => j.status === 'To apply'), asking = mine && (reply || (wantsWords(it) && 'done'));
+  const key = it.id + (reply ? '/reply' : ''), set = mine && !reply && it.questions?.length ? it.questions : null;
   const box = asking && h('textarea', { id: 'answer', 'aria-invalid': missing ? 'true' : null, 'aria-describedby': missing ? 'answer-err' : null, oninput: () => keep(key, box.value),
     placeholder: { help: 'Like “it won’t take my email” or “what does this mean?”' }[reply] });
   if (box) box.value = typed.get(key) ?? '';
   const send = () => {
     if (set) {
-      const now = answersTo(it), empty = set.find(q => !q.optional && !now[q.id]?.trim());
-      if (!empty) return hand(it, 'done', '', [], now);
-      unanswered = it.id; render();
-      const el = document.getElementById(`ask-${empty.id}`); el.querySelector('input, textarea').focus({ preventScroll: true }); return el.scrollIntoView({ block: 'center' });
+      const left = unansweredIn(it);
+      if (!left.length) return hand(it, 'done', '', [], answersTo(it));
+      unanswered = it.id; return goToQuestion(it, left[0]);
     }
     const text = box ? box.value.trim() : '';
     if (box && !text && reply !== 'canceled') { unanswered = it.id; render(); return $('#answer').focus(); }
     hand(it, reply || 'done', text, reply === 'canceled' && dropJobs ? droppable.map(j => j.id) : []);
   };
-  const write = kind => { reply = kind; unanswered = null; dropJobs = false; keep(it.id + '/reply'); render(); $(kind ? '#answer' : '.task h3').focus({ preventScroll: true }); if (kind) $('.task .do').scrollIntoView({ block: 'nearest' }); };
+  const write = kind => { reply = kind; unanswered = null; dropJobs = false; keep(it.id + '/reply'); render(); $(kind ? '#answer' : '.task h3').focus({ preventScroll: true }); if (kind) $('.act').scrollIntoView({ block: 'nearest' }); };
   const putOff = () => { later = [...later.filter(x => x !== it.id), it.id]; picked = null; render(); toTicket(); };
-  const leg = (cls, title, ...kids) => h('section', { class: 'leg ' + cls }, h('h4', {}, title), ...kids);
+  const button = (text, onclick, cls = '') => h('button', { class: 'btn ' + cls, onclick }, text);
+  const open = link && !there && h('a', { class: 'btn', href: link, target: '_blank', rel: 'noopener noreferrer' }, 'Open page', icon('out'));
 
-  const log = it.log || [], folded = log.length > 4 && !unfolded.has(it.id), next = (it.after || []).filter(Boolean);
+  // The picture of where Muse stopped goes with what to do, unless the steps or questions have their own.
+  const log = (it.log || []).filter(Boolean), ready = (it.ready || []).filter(Boolean), tips = ready.filter(r => r.text == null), copies = ready.filter(r => r.text != null);
+  const stopped = mine && !reply && ![...(it.steps || []), ...(it.questions || [])].some(s => s?.shot) ? log.findLast(e => e.shot) : null;
+
   const answerBox = () => h('div', { class: 'f' },
-    h('label', { for: 'answer' }, { help: 'What do you need help with?', canceled: 'Why? You can leave this empty.' }[reply] || 'Your answer'), box,
+    h('label', { for: 'answer' }, { help: 'What do you need help with?', canceled: 'Why are you canceling? You can leave this empty.' }[reply] || 'Your answer'), box,
     missing && h('p', { class: 'err', id: 'answer-err', role: 'alert' }, reply ? 'Say what you need so Muse can help.' : 'Write an answer to send it.'),
     reply === 'canceled' && droppable.length > 0 && h('label', { class: 'check' }, h('input', { type: 'checkbox', id: 'drop-jobs', checked: dropJobs, onchange: e => dropJobs = e.target.checked }),
       droppable.length === 1 ? `Take ${nameOf({ ...droppable[0], company: shortName(droppable[0].company) })} off my list too` : `Take these ${droppable.length} jobs off my list too`));
 
+  const act = !mine ? [
+      it.questions?.some(q => q.answer) ? h('div', {}, h('h4', {}, 'Your answers'), h('ul', { class: 'said' }, it.questions.filter(q => q.answer).map(q => h('li', {}, h('small', {}, q.ask), h('p', {}, q.answer)))))
+        : it.reply && h('div', {}, h('h4', {}, { help: 'What you asked Muse', canceled: 'Why you canceled it' }[it.state] || 'Your answer'), h('ul', { class: 'said' }, h('li', {}, h('p', { class: 'pre' }, it.reply)))),
+      h('div', { class: 'do' }, button('Open it again', () => { change(() => { const t = ticketBy(it.id); t.state = 'waiting'; delete t.finished; note(t, 'Opened it again'); }); undoable('Back in your stack'); toTicket(); }, 'primary'),
+        list.length > 0 && button('Back to your stack', () => { picked = null; render(); toTicket(); }))]
+    : reply ? [answerBox(), h('div', { class: 'do' }, button(reply === 'help' ? 'Send to Muse' : 'Cancel ticket', send, 'primary'), button('Go back', () => write(null)))]
+    : [there && h('div', { class: 'there' }, h('div', {}, h('b', {}, 'Do this in Muse’s browser'), h('p', {}, 'Ask Muse to open the page, then take over. It can’t carry on from your own browser.')), link && button('Copy link', () => copy(link))),
+      choices && log.length > 0 && h('div', { class: 'reason' }, past(it, log, stopped)),
+      tips.length > 0 && h('div', {}, h('h4', {}, it.steps?.length ? 'Before you start' : 'Good to know'), h('ul', { class: 'tips' }, tips.map(r => h('li', {}, r.label ?? r)))),
+      stopped && h('div', {}, h('h4', {}, 'Where Muse stopped'), shot(stopped)),
+      it.steps?.length > 0 && h('div', {}, h('h4', {}, 'What to do'), h('ol', { class: 'steps' }, it.steps.map(s => h('li', {}, h('p', {}, s.what ?? s), s.shot && shot(s))))),
+      copies.length > 0 && h('div', {}, h('h4', {}, 'To copy'), h('ul', { class: 'copies' }, copies.map(r => h('li', {}, h('p', {}, r.label && h('small', {}, r.label), r.text), h('button', { class: 'btn', 'aria-label': 'Copy ' + (r.label || r.text), onclick: () => copy(r.text) }, 'Copy'))))),
+      set && h('div', { class: 'asks', role: 'group', 'aria-label': 'Questions' }, set.map(q => question(it, q, missing))),
+      box && answerBox(),
+      h('div', { class: 'do' + (choices ? ' decide' : '') },
+        choices ? h('div', { class: 'choices', role: 'group', 'aria-label': 'Your answer' }, choices.map(c => button(c, () => hand(it, 'done', c), 'primary')))
+        : button(set && ['question', 'write'].includes(it.need) ? 'Send answers' : box ? 'Send answer' : 'Addressed', send, 'primary'),
+        set && h('p', { class: 'tally' + (missing && unansweredIn(it).length ? ' err' : ''), role: 'status' }, tally(it)),
+        open, list.length > 1 && button('Later', putOff)),
+      h('p', { class: 'stuck' }, 'Can’t do this one?', h('button', { class: 'link', onclick: () => write('help') }, 'Need help'), h('button', { class: 'link', onclick: () => write('canceled') }, 'Cancel ticket'))];
+
   return h('article', { class: 'task' },
-    h('div', { class: 'tags' }, !mine && h('span', { class: 'tag state' }, STATES[it.state]), mine && h('span', { class: 'tag effort' }, `${name}, ${about}`), h('span', { class: 'tag' }, NEEDS[it.need] || it.need || NEEDS.do),
-      mine && it.where === 'muse' && h('span', { class: 'tag where' }, 'In Muse’s browser'),
-      due !== null && h('span', { class: 'tag' + (due < 3 ? ' late' : '') }, due < 0 ? 'Was due ' + day(it.due) : due === 0 ? 'Due today' : 'Due ' + day(it.due)),
-      h('span', { class: 'no' }, 'Ticket ' + it.no)),
+    h('div', { class: 'kind' }, !mine && h('span', { class: 'tag' }, STATES[it.state]), h('p', {}, (NEEDS[it.need] || it.need || NEEDS.do) + (mine ? ', ' + EFFORTS[effortOf(it)][1] : '')), h('p', { class: 'no' }, 'Ticket ' + it.no)),
     h('h3', { tabindex: '-1' }, it.ask),
-    jobs.length > 0 && h('p', { class: 'for' }, jobs.map(j => h('button', { class: 'link', 'data-focus': 'for ' + j.id, 'aria-label': 'Details of ' + nameOf(j), onclick: () => openJob(j.id) }, jobs.some(x => x !== j && x.title === j.title && x.company === j.company) ? `${shortName(j.company)}, ${shortPlace(j.location)}` : `${j.title} at ${shortName(j.company)}`))),
-
-    h('div', { class: 'track' },
-      log.length > 0 && leg('past', 'What happened',
-        folded && h('button', { class: 'link', onclick: () => { unfolded.add(it.id); render(); $('.task h3').focus({ preventScroll: true }); } }, `Show ${log.length - 3} earlier`),
-        h('ul', {}, (folded ? log.slice(-3) : log).map(e => entry(e)))),
-      !mine && it.questions?.some(q => q.answer) && leg('past', 'Your answers', h('ul', {}, it.questions.filter(q => q.answer).map(q => entry({ who: q.ask, what: q.answer })))),
-      mine && leg('now', reply === 'help' ? 'Ask Muse for help' : reply === 'canceled' ? 'Cancel this ticket' : 'Your part',
-        !reply && [
-          it.where === 'muse' && h('p', {}, 'Ask Muse to open this page, then take over its browser. If you use your own browser, Muse can’t carry on from there.'),
-          it.steps?.length > 0 && h('ol', {}, it.steps.map(s => h('li', {}, s.what ?? s, s.shot && shot(s)))),
-          it.ready?.length > 0 && h('div', { class: 'ready' }, h('h5', {}, 'You might need'), h('ul', {}, it.ready.map(r => h('li', {},
-            r.text == null ? h('p', {}, r.label ?? r) : [h('p', {}, h('small', {}, r.label), r.text), h('button', { class: 'btn', 'aria-label': 'Copy ' + (r.label || r.text), onclick: () => copy(r.text) }, 'Copy')])))),
-          choices && h('div', { class: 'choices', role: 'group', 'aria-label': 'Your answer' }, choices.map(c => h('button', { class: 'btn primary', onclick: () => hand(it, 'done', c) }, c))),
-        ],
-        set && h('div', { class: 'asks' }, set.map(q => question(it, q, missing && left.includes(q)))),
-        set && h('p', { class: 'tally' + (missing && left.length ? ' err' : ''), role: 'status' }, tally(it)),
-        box && answerBox()),
-      !reply && next.length > 0 && leg('later', 'What happens next', h('ul', {}, next.map(e => entry(e, 'Muse'))))),
-
-    h('div', { class: 'do' }, !mine
-      ? [h('button', { class: 'btn primary', onclick: () => { change(() => { const t = ticketBy(it.id); t.state = 'waiting'; delete t.finished; note(t, 'Opened it again'); }); undoable('Back in your stack'); toTicket(); } }, 'Open it again'),
-        list.length > 0 && h('button', { class: 'btn', onclick: () => { picked = null; render(); toTicket(); } }, 'Back to your stack')]
-      : reply
-        ? [h('button', { class: 'btn primary', onclick: send }, reply === 'help' ? 'Send to Muse' : 'Cancel ticket'), h('button', { class: 'btn', onclick: () => write(null) }, 'Go back')]
-        : [!choices && h('button', { class: 'btn primary', onclick: send }, set && ['question', 'write'].includes(it.need) ? 'Send answers' : box ? 'Send answer' : 'Addressed'),
-          link && h('a', { class: 'btn', href: link, target: '_blank', rel: 'noopener noreferrer' }, 'Open page', icon('out')),
-          list.length > 1 && h('button', { class: 'btn', onclick: putOff }, 'Later'),
-          h('span', { class: 'gap' }),
-          h('button', { class: 'btn', onclick: () => write('help') }, 'Need help'),
-          h('button', { class: 'btn', onclick: () => write('canceled') }, 'Cancel ticket')]));
+    facts(it, jobs, mine),
+    h('div', { class: 'split' }, h('div', { class: 'act' }, act), rail(it, log, jobs, stopped, mine && !reply && choices)));
 }
 
-// Several questions on one ticket.
+// The job in a few words, so it can be decided on without opening it.
+function facts(it, jobs, mine) {
+  const j = jobs.length === 1 && jobs[0], left = mine && isDay(it.due) ? daysUntil(it.due) : null, cell = (name, value, small, cls) => value && h('div', { class: cls }, h('dt', {}, name), h('dd', {}, value, small && h('small', {}, small)));
+  const cells = [
+    j ? cell('Job', jobLink(j, shortName(j.company)), j.title) : jobs.length > 1 && cell('Jobs', `${jobs.length} at ${companies(it)}`),
+    j && cell('Pay', shortPay(j.pay)), j && cell('Where', shortPlace(j.location)),
+    left !== null && cell('Due', day(it.due), left < 0 ? 'Overdue' : left === 0 ? 'Today' : left === 1 ? 'Tomorrow' : left + ' days left', left < 3 && 'late'),
+  ].filter(Boolean);
+  return cells.length > 0 && h('dl', { class: 'facts' }, cells);
+}
+const jobLink = (j, text) => h('button', { class: 'link', 'data-focus': 'for ' + j.id, 'aria-label': 'Details of ' + nameOf(j), onclick: () => openJob(j.id) }, text);
+
+function past(it, log, stopped) {
+  const folded = log.length > 4 && !unfolded.has(it.id);
+  return [h('h4', {}, 'What happened'),
+    folded && h('button', { class: 'link', onclick: () => { unfolded.add(it.id); render(); $('.task h3').focus({ preventScroll: true }); } }, `Show ${log.length - 3} earlier`),
+    entries(folded ? log.slice(-3) : log, '', stopped)];
+}
+// Who and when is shown once for things that happened together.
+function entries(list, who, stopped) {
+  let last;
+  return h('ul', {}, list.map(e => {
+    const meta = [e.who || who, when(e.at)].filter(Boolean).join(', '), same = meta === last; last = meta;
+    return h('li', {}, meta && !same && h('small', {}, meta), h('p', {}, e.what ?? e), e.shot && e !== stopped && shot(e));
+  }));
+}
+function rail(it, log, jobs, stopped, moved) {
+  const next = (it.after || []).filter(Boolean);
+  return h('aside', { class: 'rail', 'aria-label': 'Timeline' },
+    log.length > 0 && !moved && h('section', {}, past(it, log, stopped)),
+    it.state === 'waiting' ? h('section', { class: 'here' }, h('h4', {}, 'Now it’s your turn')) : isBack(it) && h('section', { class: 'here' }, h('h4', {}, 'Now it’s with Muse')),
+    next.length > 0 && it.state !== 'closed' && h('section', { class: 'later' }, h('h4', {}, 'What happens next'), entries(next, 'Muse')),
+    jobs.length > 1 && h('div', { class: 'for' }, h('h4', {}, 'For these jobs'), h('ul', {}, jobs.map(j => h('li', {}, jobLink(j, `${shortName(j.company)}, ${shortPlace(j.location)}`), shortPay(j.pay) && h('small', {}, shortPay(j.pay)))))));
+}
+
+// Several questions on one ticket. One is open at a time, and picking an answer opens the next one.
 const answersTo = it => ({ ...Object.fromEntries(it.questions.map(q => [q.id, q.answer || ''])), ...typed.get(it.id) });
+const unansweredIn = it => { const now = answersTo(it); return it.questions.filter(q => !q.optional && !now[q.id]?.trim()); };
 function tally(it) {
-  const now = answersTo(it), needed = it.questions.filter(q => !q.optional), done = needed.filter(q => now[q.id]?.trim()).length;
-  return done === needed.length ? 'All answered' : `${done} of ${needed.length} answered`;
+  const needed = it.questions.filter(q => !q.optional).length, left = unansweredIn(it).length;
+  return left ? `${needed - left} of ${needed} answered` : 'All answered';
+}
+function goToQuestion(it, q) {
+  openQuestion[it.id] = q ? q.id : null; render();
+  const el = q ? document.getElementById('ask-' + q.id) : $('.do .primary');
+  (q ? el.querySelector('input:checked, input, textarea') : el).focus({ preventScroll: true });
+  if (q) el.scrollIntoView({ block: 'nearest' });
+}
+function nextQuestion(it, q) {
+  const all = it.questions, i = all.indexOf(q), now = answersTo(it);
+  goToQuestion(it, [...all.slice(i + 1), ...all.slice(0, i)].find(x => !now[x.id]?.trim() && (!x.optional || all.indexOf(x) > i)));
 }
 function question(it, q, missing) {
-  const now = answersTo(it)[q.id] || '', name = 'q-' + q.id, text = [q.ask + (q.optional ? ' (optional)' : ''), !q.answer && it.questions.some(x => x.answer) && h('span', { class: 'tag new' }, 'New')].filter(Boolean), box = 'ask-' + q.id;
-  const set = v => { keep(it.id, { ...typed.get(it.id), [q.id]: v }); $('.tally').textContent = tally(it); document.getElementById(box).classList.toggle('bad', false); };
-  if (q.choices?.length) return h('fieldset', { class: 'ask' + (missing ? ' bad' : ''), id: box }, h('legend', {}, text), h('div', { class: 'opts' }, q.choices.map((c, i) =>
-    h('label', {}, h('input', { type: 'radio', name, id: `${name}-${i}`, checked: now === c, onchange: () => set(c) }), h('span', {}, c)))));
+  if (!it.questions.some(x => x.id === openQuestion[it.id])) openQuestion[it.id] = unansweredIn(it)[0]?.id ?? null;
+  const now = answersTo(it)[q.id] || '', name = 'q-' + q.id, bad = missing && !q.optional && !now.trim(), cls = 'ask' + (bad ? ' bad' : ''), fresh = !q.answer && it.questions.some(x => x.answer) && h('span', { class: 'new' }, 'New');
+  if (openQuestion[it.id] !== q.id) return h('div', { class: cls, id: 'ask-' + q.id }, h('button', { class: 'line' + (now.trim() ? ' has' : ''), 'data-focus': 'ask ' + q.id, onclick: () => goToQuestion(it, q) },
+    h('i', { 'aria-hidden': 'true' }), h('span', {}, q.ask, fresh), now.trim() ? h('b', {}, now) : bad ? h('em', {}, 'Needs an answer') : q.optional && h('em', {}, 'Optional')));
+
+  const set = v => { keep(it.id, { ...typed.get(it.id), [q.id]: v }); $('.tally').textContent = tally(it); if (v.trim()) document.getElementById('ask-' + q.id).classList.remove('bad'); };
+  const title = [q.ask, fresh, q.optional && h('small', {}, 'Optional')], about = q.note && h('p', { class: 'why' }, q.note), picture = q.shot && shot({ shot: q.shot, what: q.ask }), warn = bad && h('small', {}, 'This one needs an answer.');
+  if (q.choices?.length) return h('fieldset', { class: cls + ' on', id: 'ask-' + q.id }, h('legend', {}, title), about, h('div', { class: 'opts' }, q.choices.map((c, i) =>
+    h('label', {}, h('input', { type: 'radio', name, id: `${name}-${i}`, checked: now === c, onchange: () => set(c), onclick: e => { if (e.detail) { set(c); nextQuestion(it, q); } } }), h('span', {}, c)))), warn, picture);   // arrow keys only pick, so they can move through the choices
   const el = h('textarea', { id: name, oninput: () => set(el.value) }); el.value = now;
-  return h('div', { class: 'ask' + (missing ? ' bad' : ''), id: box }, h('label', { for: name }, text), el);
+  return h('div', { class: cls + ' on', id: 'ask-' + q.id }, h('label', { for: name }, title), about, el, warn, picture, it.questions.length > 1 && h('button', { class: 'btn', onclick: () => nextQuestion(it, q) }, 'Next question'));
 }
 
-// One thing that happened, or will happen.
-function entry(e, who) {
-  const meta = [e.who || who, when(e.at)].filter(Boolean).join(', ');
-  return h('li', {}, meta && h('small', {}, meta), h('p', {}, e.what ?? e), e.shot && shot(e));
-}
 const note = (it, what) => (it.log ??= []).push({ at: clock(), who: 'You', what });
 
 async function copy(text) {
@@ -788,7 +919,7 @@ async function copy(text) {
 
 // Hands a ticket to Muse: addressed, needs help or canceled. It's also noted on each job it was for.
 function hand({ id }, state, text, drop = [], answers) {
-  picked = reply = unanswered = null; later = later.filter(x => x !== id); handed = id;
+  picked = reply = unanswered = null; later = later.filter(x => x !== id); handed = id; delete openQuestion[id];
   change(() => {
     const it = ticketBy(id);
     if (answers) {
@@ -835,14 +966,21 @@ function shot(e) {
   const given = String(e.shot), name = given.split('/').pop(), what = e.what || 'Screenshot';
   if (webLink(given)) return h('a', { class: 'link', href: given, target: '_blank', rel: 'noopener noreferrer' }, 'See the screenshot');
   const gone = () => el.replaceWith(h('p', { class: 'hint' }, `The screenshot “${name}” can’t be opened.`));
-  const img = h('img', { alt: 'Screenshot: ' + what, onerror: gone }), el = h('button', { class: 'shot', title: 'See it bigger', onclick: () => img.src && enlarge(img.src, what) }, img);
+  const img = h('img', { alt: 'Screenshot: ' + what, onerror: gone, onload: () => el.classList.toggle('long', img.naturalHeight > img.naturalWidth * 2.6) });
+  const el = h('button', { class: 'shot', title: 'See it bigger', onclick: () => img.naturalWidth && enlarge(img) }, img, h('span', { 'aria-hidden': 'true' }, 'See it bigger'));
   if (!/^[\w.-]+\.(png|jpe?g|webp|gif)$/i.test(name)) return h('p', { class: 'hint' }, `The screenshot “${name}” can’t be opened.`);
   if (pictures.has(name)) img.src = pictures.get(name); else picture(name).then(url => img.src = url, gone);
   return el;
 }
-function enlarge(src, what) {
-  const box = h('dialog', { class: 'viewer', 'aria-label': 'Screenshot', onclose: () => box.remove(), onclick: () => box.close() }, h('img', { src, alt: what }), h('p', {}, what), round('close', 'Close', () => box.close(), { class: 'btn round close' }));
-  document.body.append(box); box.showModal();
+// One picture at full width, with the ticket's other pictures a click or an arrow key away.
+function enlarge(from) {
+  const all = [...document.querySelectorAll('.task .shot img')].filter(i => i.naturalWidth).map(i => ({ src: i.src, what: i.alt.replace(/^Screenshot: /, '') }));
+  let at = all.findIndex(p => p.src === from.src);
+  const img = h('img'), what = h('p', {}), count = h('small', {}), pic = h('div', { class: 'pic', title: 'Switch between fitted and full size', onclick: () => pic.classList.toggle('full') }, img);
+  const go = by => { at = (at + by + all.length) % all.length; img.src = all[at].src; img.alt = what.textContent = all[at].what; count.textContent = all.length > 1 ? `${at + 1} of ${all.length}` : ''; pic.classList.remove('full'); pic.scrollTo(0, 0); };
+  const box = h('dialog', { class: 'viewer', 'aria-label': 'Screenshot', onclose: () => box.remove(), onclick: e => { if (e.target === box) box.close(); }, onkeydown: e => { const by = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (by && all.length > 1) go(by); } },
+    h('header', {}, what, count, all.length > 1 && [round('back', 'Earlier picture', () => go(-1)), round('ahead', 'Next picture', () => go(1))], round('close', 'Close', () => box.close(), { class: 'btn round close' })), pic);
+  go(0); document.body.append(box); box.showModal();
 }
 
 function show() {
